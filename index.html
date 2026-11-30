@@ -70,7 +70,7 @@ table.g input.nt{width:190px;border:0;padding:6px 8px;background:transparent}
 .legend{font-size:13px;color:var(--mut);margin:0 0 10px}
 /* forms */
 label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:3px}
-input[type=text],input[type=date],input[type=number],select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+input[type=text],input[type=date],input[type=number],input[type=time],input[type=datetime-local],select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
 textarea{min-height:60px;resize:vertical}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .inc{border-left:5px solid var(--warn)} .inc.done{border-left-color:var(--ok)} .inc.late{border-left-color:var(--bad)}
@@ -88,6 +88,10 @@ table.cams .ck{text-align:center}
 .chk input{width:20px;height:20px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:200;display:none;max-width:90vw}
 .hint{background:var(--warnbg);color:#7c4a03;border-radius:8px;padding:8px 12px;font-size:13.5px}
+.mtc{border-left:5px solid var(--pri2)} .mtc.pm{border-left-color:var(--ok)} .mtc.sc{border-left-color:var(--warn)}
+.devs{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:0 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:16px}
+.devs .chk{align-items:flex-start}
+details>summary{list-style-position:inside}
 /* print */
 #printArea{display:none}
 @media print{
@@ -103,6 +107,15 @@ table.cams .ck{text-align:center}
   .pt .hd{background:#d9e1f2;font-weight:700} .pt .hd2{background:#edf2f8;font-weight:700}
   .pt .xx{background:#fee2e2;color:#b91c1c;font-weight:700} .pt .gr{background:#d9d9d9}
   .pt tr.cr td{height:7.2mm}
+  .bb{font-size:11pt;line-height:1.3}
+  .bb h2{text-align:center;font-size:15pt;margin:5mm 0 1mm}
+  .bb table{border-collapse:collapse;width:100%;table-layout:auto}
+  .bb td,.bb th{border:1px solid #000;padding:1.2mm 2.2mm;vertical-align:top;text-align:left}
+  .bb th{background:#d9e1f2;font-weight:700;text-align:center}
+  .bb table.nb td{border:0;padding:0}
+  .bb td.lb{width:50mm;font-weight:700;background:#f3f5f9}
+  .bb table.sg td{border:0;text-align:center;width:33.3%}
+  .bb table.sg td.sp{height:28mm}
 }
 @media (max-width:640px){main{padding:10px}.cam{flex-wrap:wrap}.tg{width:100%}.tg button{flex:1}header.top{position:static}nav.tabs{top:0}}
 </style>
@@ -242,7 +255,7 @@ const ao="|";function so(e){const{skus:t,libraryName:r,libraryVersion:n,extensio
 <script>
 'use strict';
 /* ===================== Dữ liệu & lưu trữ ===================== */
-const APP_VER='1.1';
+const APP_VER='1.2';
 const LS='camwrap_v1';
 const ITEMS=['Nguồn & Tín hiệu','Hình ảnh rõ nét','Góc quay không che khuất','Hồng ngoại ban đêm','Đúng ngày & giờ chuẩn','Ghi hình & Lưu trữ (≥30d)'];
 const ITEMS_X=['Nguồn &\nTín hiệu','Hình ảnh\nrõ nét','Góc quay\nkhông che khuất','Hồng ngoại\nban đêm','Đúng ngày\n& giờ chuẩn','Ghi hình &\nLưu trữ (≥30d)'];
@@ -259,10 +272,14 @@ const DEF_CAMS=[
 let uidN=0; const uid=()=>'i'+Date.now().toString(36)+(uidN++).toString(36)+Math.random().toString(36).slice(2,5);
 const pad=n=>String(n).padStart(2,'0');
 function fresh(){return{v:1,
-  settings:{company:'CÔNG TY TNHH MAY MẶC ...................................................',dept:'BỘ PHẬN AN NINH / IT / TUÂN THỦ (COMPLIANCE)',code:'BM-AN-WRAP-01',issue:'01',retention:30,inspector:'',temp:'Cử nhân viên bảo vệ tuần tra tăng cường khu vực camera lỗi',sp:{clientId:'',tenant:'organizations',link:'',auto:true,report:true,last:''}},
+  settings:{company:'CÔNG TY TNHH MAY MẶC ...................................................',dept:'BỘ PHẬN AN NINH / IT / TUÂN THỦ (COMPLIANCE)',code:'BM-AN-WRAP-01',issue:'01',retention:30,inspector:'',temp:'Cử nhân viên bảo vệ tuần tra tăng cường khu vực camera lỗi',sp:{clientId:'',tenant:'organizations',link:'',auto:true,report:true,last:''},pmEvery:3,mcode:{pm:'BM-AN-WRAP-02',sc:'BM-AN-WRAP-03',kp:'BM-AN-WRAP-04'}},
   cameras:DEF_CAMS.map((c,i)=>({id:uid(),code:'CAM-'+pad(i+1),loc:c[0],items:[1,1,1,1,1,1]})),
-  months:{},incidents:[]};}
-function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&Array.isArray(j.cameras))return j}catch(e){}return fresh()}
+  months:{},incidents:[],maint:[]};}
+function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&Array.isArray(j.cameras))return normS(j)}catch(e){}return fresh()}
+function normS(j){
+  const f=fresh().settings;j.maint=Array.isArray(j.maint)?j.maint:[];j.incidents=j.incidents||[];j.months=j.months||{};j.settings=j.settings||{};
+  for(const k in f)if(!(k in j.settings))j.settings[k]=f[k];
+  j.settings.mcode=Object.assign({},f.mcode,j.settings.mcode||{});return j}
 let S=load();
 let saveWarned=false;
 function save(noAuto){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;toast('Không lưu được dữ liệu trên trình duyệt này! Hãy xuất file Sao lưu.')}}if(!noAuto)schedAuto()}
@@ -361,17 +378,17 @@ function autoNote(camId,key=mkey()){
 }
 
 /* ===================== Giao diện ===================== */
-const TABS=[['day','Theo ngày'],['grid','Bảng tháng'],['inc','Sự cố'],['cam','Camera'],['set','Cài đặt']];
+const TABS=[['day','Theo ngày'],['grid','Bảng tháng'],['inc','Sự cố'],['mt','Bảo trì'],['cam','Camera'],['set','Cài đặt']];
 function renderTabs(){
   const open=S.incidents.filter(i=>i.status!=='ok').length;
-  $('tabs').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" class="${cur.tab===k?'on':''}">${t}${k==='inc'&&open?`<span class="badge">${open}</span>`:''}</button>`).join('');
+  $('tabs').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" class="${cur.tab===k?'on':''}">${t}${k==='inc'&&open?`<span class="badge">${open}</span>`:''}${k==='mt'&&S.maint.some(r=>r.status!=='done')?`<span class="badge" style="background:var(--warn)">${S.maint.filter(r=>r.status!=='done').length}</span>`:''}</button>`).join('');
 }
 function renderHead(){
   $('codeTag').textContent=S.settings.code;
   $('mSel').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}" ${cur.m===i+1?'selected':''}>Tháng ${i+1}</option>`).join('');
   $('yIn').value=cur.y;
 }
-function render(){renderHead();renderTabs();({day:vDay,grid:vGrid,inc:vInc,cam:vCam,set:vSet})[cur.tab]()}
+function render(){renderHead();renderTabs();({day:vDay,grid:vGrid,inc:vInc,mt:vMaint,cam:vCam,set:vSet})[cur.tab]()}
 
 function setMonth(y,m){
   cur.y=y;cur.m=m;
@@ -394,7 +411,7 @@ function vDay(){
     <button class="btn" id="dNext">▶</button>
     <button class="btn" id="dToday">Hôm nay</button>
     <div class="grow"><b>${wd}, ${fmtD(ds)}</b> ${fut?'<span class="pill warn">Ngày chưa tới</span>':''}</div>
-    <button class="btn pri" id="dAll" ${fut?'disabled':''}>✓ Đạt tất cả mục còn trống</button></div>
+    <button class="btn pri" id="dAll" ${fut?'disabled':''}>✓ Đạt tất cả mục còn trống</button><button class="btn pri" id="dRange">📅 Đạt nhiều ngày…</button></div>
     <div style="margin-top:10px" class="row"><span class="pill ${st.done===st.total?(st.x?'bad':'ok'):'n'}">Đã kiểm tra ${st.done}/${st.total}</span>${st.x?`<span class="pill bad">${st.x} lỗi</span>`:''}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
   </div>
@@ -436,7 +453,7 @@ function vInc(){
   ${list.length?'':'<div class="card mut">Chưa có sự cố nào trong tháng này. 👍</div>'}
   ${list.map(i=>{const od=incOverdue(i),lt=incLate(i);
     return `<div class="card inc ${i.status==='ok'?'done':od?'late':''}" data-inc="${i.id}">
-    <div class="row" style="margin-bottom:8px"><b>${esc(i.code||'')}</b><span class="pill ${i.status==='ok'?'ok':od?'bad':'warn'}">${i.status==='ok'?'Đạt (Đã xác nhận)':od?'Quá 24h – Chưa đạt':'Chưa đạt'}</span>${lt?'<span class="pill bad">Hoàn thành trễ &gt; 24h</span>':''}<span class="grow"></span><button class="btn sm danger" data-del="${i.id}">Xóa</button></div>
+    <div class="row" style="margin-bottom:8px"><b>${esc(i.code||'')}</b><span class="pill ${i.status==='ok'?'ok':od?'bad':'warn'}">${i.status==='ok'?'Đạt (Đã xác nhận)':od?'Quá 24h – Chưa đạt':'Chưa đạt'}</span>${lt?'<span class="pill bad">Hoàn thành trễ &gt; 24h</span>':''}<span class="grow"></span><button class="btn sm" data-mkinc="sc" data-incid="${i.id}" title="Lập / mở biên bản ghi nhận sự việc">📄 BB sự việc</button><button class="btn sm" data-mkinc="kp" data-incid="${i.id}" title="Lập / mở biên bản khắc phục">🔧 BB khắc phục</button><button class="btn sm danger" data-del="${i.id}">Xóa</button></div>
     <div class="grid2">
      <div><label class="f">Ngày phát hiện</label><input type="date" data-f="date" value="${i.date}"></div>
      <div><label class="f">Camera</label><select data-f="camId">${camOpts(i.camId)}</select></div>
@@ -468,6 +485,10 @@ function vSet(){
    <div><label class="f">Thời gian lưu trữ tối thiểu (ngày)</label><input type="number" data-s="retention" min="1" value="${esc(s.retention)}"></div>
    <div><label class="f">Ký hiệu người kiểm tra mặc định</label><input type="text" data-s="inspector" maxlength="6" value="${esc(s.inspector)}" placeholder="VD: AB"></div>
    <div style="grid-column:1/-1"><label class="f">Biện pháp an ninh tạm thời mặc định khi có lỗi</label><input type="text" data-s="temp" value="${esc(s.temp)}"></div>
+   <div><label class="f">Chu kỳ bảo trì định kỳ (tháng)</label><input type="number" min="1" max="24" data-mset="pmEvery" value="${esc(s.pmEvery||3)}"></div>
+   <div><label class="f">Mã hiệu BB bảo trì định kỳ</label><input type="text" data-mset="mc.pm" value="${esc((s.mcode||{}).pm)}"></div>
+   <div><label class="f">Mã hiệu BB ghi nhận sự việc</label><input type="text" data-mset="mc.sc" value="${esc((s.mcode||{}).sc)}"></div>
+   <div><label class="f">Mã hiệu BB khắc phục sự cố</label><input type="text" data-mset="mc.kp" value="${esc((s.mcode||{}).kp)}"></div>
   </div></div>
   <div class="card"><b>Thông tin riêng tháng ${cur.m}/${cur.y}</b><div class="grid2" style="margin-top:10px">
    <div><label class="f">Đầu ghi (NVR/DVR) số</label><input type="text" data-m="nvr" value="${esc(m.nvr)}"></div>
@@ -530,7 +551,7 @@ $('view').addEventListener('change',e=>{
     return}
   if(t.id==='bRes'){
     const f=t.files[0];if(!f)return;const r=new FileReader();
-    r.onload=()=>{try{const j=JSON.parse(r.result);if(!j||!Array.isArray(j.cameras)||!j.months)throw 0;if(!confirm('Khôi phục sẽ GHI ĐÈ dữ liệu hiện tại bằng file sao lưu. Tiếp tục?'))return;S=j;S.incidents=S.incidents||[];S.settings=Object.assign(fresh().settings,S.settings);save();toast('Đã khôi phục dữ liệu');render()}catch(x){toast('File sao lưu không hợp lệ')}};
+    r.onload=()=>{try{const j=JSON.parse(r.result);if(!j||!Array.isArray(j.cameras)||!j.months)throw 0;if(!confirm('Khôi phục sẽ GHI ĐÈ dữ liệu hiện tại bằng file sao lưu. Tiếp tục?'))return;S=normS(j);save();toast('Đã khôi phục dữ liệu');render()}catch(x){toast('File sao lưu không hợp lệ')}};
     r.readAsText(f);t.value='';return}
 });
 function backup(){
@@ -610,6 +631,24 @@ async function exportXlsx(){
     vals.forEach((v,k)=>s2(w2.getCell(rr,k+1).address,v,{border:1,h:[3,4,5,6].includes(k)?'left':'center'}));
     if(o){const len=Math.max((o.desc||'').length/38,(o.fix||'').length/36,(o.temp||'').length/36,(o.loc||'').length/32);w2.getRow(rr).height=Math.max(30,Math.ceil(len)*14);}else w2.getRow(rr).height=22;
   });
+  /* Sheet 3: nhật ký bảo trì */
+  {
+    const rows3=monthMaint(M.y+'-'+pad(M.mo));
+    const w3=wb.addWorksheet('Nhat_Ky_Bao_Tri_Thiet_Bi',{pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    [5,17,18,12,26,46,46,26,20,16].forEach((w,i)=>w3.getColumn(i+1).width=w);
+    const s3=(addr,v,o={})=>{const c=w3.getCell(addr);c.value=v;c.font={name:TNR,size:o.sz||10,bold:!!o.b};c.alignment={horizontal:o.h||'center',vertical:'middle',wrapText:true};if(o.fill)c.fill=fill(o.fill);if(o.border)c.border=B;return c};
+    w3.mergeCells('A1:J1');s3('A1','NHẬT KÝ BẢO TRÌ THIẾT BỊ & BIÊN BẢN SỰ VIỆC / KHẮC PHỤC (CAMERA – WRAP)',{sz:14,b:1});w3.getRow(1).height=26;
+    w3.mergeCells('A2:J2');s3('A2','Danh sách biên bản bảo trì định kỳ, ghi nhận sự việc và khắc phục sự cố  ·  Tháng '+pad(M.mo)+'/'+M.y,{sz:10});
+    ['STT','Số biên bản','Loại biên bản','Ngày','Thiết bị / Camera','Nội dung / Sự việc','Xử lý / Kết quả','Vật tư, linh kiện','Người thực hiện','Trạng thái'].forEach((t,i)=>s3(w3.getCell(4,i+1).address,t,{b:1,fill:HD,border:1}));
+    w3.getRow(4).height=34;
+    const r3=[...rows3];while(r3.length<12)r3.push(null);
+    r3.forEach((o,i)=>{const rr3=5+i;
+      const sm=o?mtSum(o):null;
+      const vals=o?[i+1,o.no,MT_TYPES[o.type].name,fmtD(o.date),mtDevText(o),sm.c,sm.a,sm.p,sm.w,MT_ST[o.status]||'']:[i+1,'','','','','','','','',''];
+      vals.forEach((v,k)=>s3(w3.getCell(rr3,k+1).address,v,{border:1,h:[4,5,6,7].includes(k)?'left':'center'}));
+      if(o){const len=Math.max(sm.c.length/44,sm.a.length/44,mtDevText(o).length/24,sm.p.length/24);w3.getRow(rr3).height=Math.max(30,Math.ceil(len)*14)}else w3.getRow(rr3).height=22;
+    });
+  }
   const buf=await wb.xlsx.writeBuffer();
   const xb=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fn=`Kiem_Tra_Camera_WRAP_${M.y}-${pad(M.mo)}.xlsx`;
   dl(xb,fn);toast('Đã xuất file Excel');
@@ -618,7 +657,7 @@ async function exportXlsx(){
 }
 
 /* ===================== In / PDF ===================== */
-function printReport(){
+function printReport(){setPage('');
   const M=model();
   const cg='<colgroup><col style="width:7mm"><col style="width:13mm"><col style="width:58mm">'+'<col style="width:12mm">'.repeat(6)+'<col style="width:6.4mm">'.repeat(31)+'<col style="width:36mm"></colgroup>';
   const dc=(v,cls='')=>v===null?'<td class="gr"></td>':`<td class="${v==='X'?'xx':''} ${cls}">${esc(v)}</td>`;
@@ -643,6 +682,7 @@ function printReport(){
   <table class="pt" style="font-size:9pt"><colgroup><col style="width:8mm"><col style="width:24mm"><col style="width:22mm"><col style="width:60mm"><col style="width:75mm"><col style="width:65mm"><col style="width:65mm"><col style="width:24mm"><col style="width:36mm"></colgroup>
   <tr>${['STT','Ngày phát hiện','Mã Camera','Vị trí lắp đặt','Mô tả chi tiết sự cố','Biện pháp an ninh tạm thời','Hành động khắc phục / Sửa chữa (IT / Nhà thầu)','Ngày hoàn thành','Trạng thái & Xác nhận'].map(t=>`<td class="hd">${t}</td>`).join('')}</tr>
   ${rows.map((o,i)=>o?`<tr><td>${i+1}</td><td>${fmtD(o.date)}</td><td>${esc(o.code)}</td><td class="l">${esc(o.loc)}</td><td class="l">${esc(o.desc)}</td><td class="l">${esc(o.temp)}</td><td class="l">${esc(o.fix)}</td><td>${fmtD(o.done)}</td><td>${o.status==='ok'?'Đạt (Đã xác nhận)':'Chưa đạt'}</td></tr>`:`<tr style="height:9mm"><td>${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table></div>`;
+  h+=mtMonthPage(M);
   $('printArea').innerHTML=h;
   setTimeout(()=>window.print(),60);
 }
@@ -716,7 +756,7 @@ async function spRestore(){
     const txt=await spGetText(BK_NAME);const j=JSON.parse(txt);
     if(!j||!Array.isArray(j.cameras)||!j.months)throw new Error('File sao lưu trên SharePoint không hợp lệ');
     if(!confirm('Khôi phục từ SharePoint sẽ GHI ĐÈ dữ liệu hiện tại trên máy này. Tiếp tục?'))return;
-    const keep=spCfg();S=j;S.incidents=S.incidents||[];S.settings=Object.assign(fresh().settings,S.settings);S.settings.sp=Object.assign(keep,{last:keep.last});save(true);toast('Đã khôi phục từ SharePoint');render();
+    const keep=spCfg();S=normS(j);S.settings.sp=Object.assign(keep,{last:keep.last});save(true);toast('Đã khôi phục từ SharePoint');render();
   }catch(e){toast('Khôi phục lỗi: '+e.message)}
 }
 let autoT=null;
@@ -760,6 +800,341 @@ document.addEventListener('click',async e=>{
     else if(b.id==='spOut'){await spInit();const a=pca.getAllAccounts()[0];if(a)await pca.logoutPopup({account:a,mainWindowRedirectUri:location.origin+location.pathname});spTarget=null;render()}
   }catch(x){toast('Lỗi: '+x.message)}
 });
+
+/* ===================== Bảo trì thiết bị & Biên bản (v1.2) ===================== */
+const DOC_TITLE=document.title;
+const MT_TYPES={
+  pm:{name:'Bảo trì định kỳ',short:'BT',icon:'🛠',title:'BIÊN BẢN BẢO TRÌ THIẾT BỊ CAMERA / HỆ THỐNG GIÁM SÁT',sig:['Người thực hiện bảo trì (IT / Nhà thầu)','Người kiểm tra / nghiệm thu (Bảo vệ / IT)','Trưởng bộ phận An ninh / Tuân thủ xác nhận']},
+  sc:{name:'Ghi nhận sự việc',short:'SV',icon:'📄',title:'BIÊN BẢN GHI NHẬN SỰ VIỆC / SỰ CỐ THIẾT BỊ CAMERA',sig:['Người lập biên bản','Người chứng kiến / Bộ phận liên quan','Trưởng bộ phận An ninh / Tuân thủ xác nhận']},
+  kp:{name:'Khắc phục sự cố',short:'KP',icon:'🔧',title:'BIÊN BẢN KHẮC PHỤC SỰ CỐ / SỬA CHỮA THIẾT BỊ CAMERA',sig:['Người thực hiện khắc phục (IT / Nhà thầu)','Người nghiệm thu (Bảo vệ / IT)','Trưởng bộ phận An ninh / Tuân thủ xác nhận']}};
+const PM_ITEMS=[
+  'Vệ sinh ống kính, vỏ camera, kính che mưa / nắng',
+  'Kiểm tra nguồn điện / PoE, dây tín hiệu, đầu nối, chống nước',
+  'Kiểm tra góc quay, lấy nét, không bị che khuất / xê dịch',
+  'Kiểm tra hình ảnh rõ nét ban ngày',
+  'Kiểm tra hồng ngoại / hình ảnh ban đêm',
+  'Kiểm tra đồng bộ ngày giờ hệ thống (sai lệch ≤ ±1 phút)',
+  'Kiểm tra ghi hình & phát lại (playback) đủ thời gian lưu',
+  'Kiểm tra dung lượng ổ cứng (HDD), tình trạng ổ, thời gian lưu ≥ yêu cầu',
+  'Vệ sinh đầu ghi NVR, tủ rack, quạt; kiểm tra nhiệt độ',
+  'Kiểm tra UPS / nguồn dự phòng cho camera & NVR (hoạt động 24/7)',
+  'Kiểm tra switch, cáp mạng, kết nối mạng ổn định',
+  'Kiểm tra tài khoản truy cập, cập nhật firmware (nếu cần)'];
+const MT_ST={draft:'Nháp',open:'Đang xử lý',done:'Hoàn thành'};
+const MT_LV=['Thấp','Trung bình','Cao','Khẩn cấp'];
+const MT_RES={pm:['Đạt','Đạt – cần theo dõi','Chưa đạt'],kp:['Đạt – thiết bị hoạt động bình thường','Chưa đạt – cần xử lý tiếp']};
+const MT_CHK={ok:'Đạt',x:'Cần xử lý',na:'Không áp dụng'};
+Object.assign(cur,{mtEdit:null,mtType:'',mtAll:false});
+
+const addDays=(iso,n)=>{const [y,m,d]=iso.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const addMonths=(iso,n)=>{const [y,m,d]=iso.split('-').map(Number),t=new Date(y,m-1+n,1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(d,last));return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const fmtDT=v=>{if(!v)return '';const [d,t]=v.split('T');return (t?t+' ':'')+fmtD(d)};
+function rr(){const y=window.scrollY;render();window.scrollTo(0,y)}
+
+/* ---- thiết bị của biên bản ---- */
+function mtDevs(r){return (r.devs||[]).map(id=>{
+  if(id===SYS||S.cameras.some(c=>c.id===id)){const i=camInfo(id);return{id,code:i.code,loc:i.loc}}
+  const s=(r.snap||[]).find(x=>x.id===id);return{id,code:s?s.code:'?',loc:s?s.loc:'(đã xóa khỏi danh sách camera)'}})}
+function mtSnap(r){r.snap=(r.devs||[]).map(id=>{const i=camInfo(id);return{id,code:i.code,loc:i.loc}})}
+function mtDevText(r){const d=mtDevs(r).map(x=>x.code);if(r.other)d.push(r.other);return d.join(', ')||'—'}
+function mtNextNo(type,year){
+  const p=MT_TYPES[type].short,re=new RegExp('^BB-'+p+'-'+year+'-(\\d+)$');let mx=0;
+  S.maint.forEach(r=>{const m=re.exec(r.no||'');if(m)mx=Math.max(mx,+m[1])});
+  return 'BB-'+p+'-'+year+'-'+String(mx+1).padStart(3,'0')}
+function mtNew(type,pre){
+  const d=todayStr(),r={id:uid(),type,no:'',date:d,time:new Date().toTimeString().slice(0,5),status:type==='pm'?'draft':'open',
+    devs:[],other:'',incId:'',desc:'',cause:'',action:'',parts:'',vendor:'',found:'',t0:'',t1:'',temp:type==='sc'?S.settings.temp:'',
+    level:'Trung bình',impact:'',proposal:'',verify:'',result:'',prevent:'',findings:'',chk:{},extra:'',next:'',reporter:'',
+    s1:'',s2:'',s3:MM(d.slice(0,7)).manager||'',created:new Date().toISOString()};
+  Object.assign(r,pre||{});
+  r.no=mtNextNo(type,r.date.slice(0,4));mtSnap(r);S.maint.push(r);save();
+  cur.tab='mt';cur.mtEdit=r.id;render();window.scrollTo(0,0);return r}
+function mtFromInc(type,incId){
+  const inc=S.incidents.find(i=>i.id===incId);if(!inc)return;
+  const ex=S.maint.find(x=>x.type===type&&x.incId===incId);
+  if(ex){cur.tab='mt';cur.mtEdit=ex.id;render();toast('Đã mở biên bản đã lập cho sự cố này');window.scrollTo(0,0);return}
+  const prev=type==='kp'?S.maint.find(x=>x.type==='sc'&&x.incId===incId):null;
+  const base={incId,devs:inc.camId?[inc.camId]:[],desc:(prev&&prev.desc)||inc.desc||'',temp:(prev&&prev.temp)||inc.temp||'',found:prev?prev.found:'',cause:prev?prev.cause:''};
+  if(type==='sc')Object.assign(base,{date:inc.date,time:''});
+  else base.action=inc.fix||'';
+  mtNew(type,base)}
+function mtLinkInc(r){
+  const inc=S.incidents.find(i=>i.id===r.incId);if(!inc)return;
+  if(!r.devs.length&&inc.camId)r.devs=[inc.camId];
+  if(!r.desc)r.desc=inc.desc||'';
+  if(!r.temp)r.temp=inc.temp||'';
+  if(r.type==='kp'&&!r.action&&inc.fix)r.action=inc.fix;
+  mtSnap(r)}
+function mtDone(r){
+  if(r.type==='kp'&&r.incId){
+    const inc=S.incidents.find(i=>i.id===r.incId);
+    if(inc&&inc.status!=='ok'){
+      if((r.result||'').startsWith('Đạt')){
+        if(confirm('Cập nhật Nhật ký sự cố liên quan thành "Đạt (Đã xác nhận)" kèm hành động khắc phục từ biên bản này?')){
+          inc.status='ok';if(r.action)inc.fix=r.action;inc.done=(r.t1||'').slice(0,10)||todayStr();save();toast('Đã cập nhật Nhật ký sự cố')}
+      }else toast('Chọn "Kết quả nghiệm thu = Đạt" để đóng sự cố trong Nhật ký')}}
+  if(r.type==='pm'&&Object.values(r.chk||{}).some(v=>v==='x'))toast('Có hạng mục cần xử lý – hãy lập thêm Biên bản ghi nhận sự việc / khắc phục')}
+
+/* ---- thời gian khắc phục ---- */
+function mtDur(r){
+  const diff=(a,b)=>{if(!a||!b)return null;const ms=new Date(b)-new Date(a);return isNaN(ms)||ms<0?null:ms};
+  const fh=ms=>{const m=Math.round(ms/60000);return Math.floor(m/60)+' giờ '+pad(m%60)+' phút'};
+  const o=[],w=diff(r.t0,r.t1),f=diff(r.found,r.t1);
+  if(w!=null)o.push({t:'Thời gian thực hiện khắc phục: '+fh(w)});
+  if(f!=null)o.push({t:'Từ lúc phát hiện đến khi hoàn thành: '+fh(f),late:f>86400000});
+  return o}
+const mtDurHtml=r=>mtDur(r).map(x=>`<span class="pill ${x.late?'bad':'ok'}" style="margin:2px 6px 2px 0">${esc(x.t)}${x.late?' – QUÁ 24h (WRAP)':''}</span>`).join('');
+
+/* ---- tóm tắt (dùng cho danh sách / Excel / in tháng) ---- */
+function mtSum(r){
+  const v=Object.values(r.chk||{}),nOk=v.filter(x=>x==='ok').length,nX=v.filter(x=>x==='x').length;
+  if(r.type==='pm')return{c:'Bảo trì định kỳ: '+nOk+'/'+PM_ITEMS.length+' hạng mục Đạt'+(nX?', '+nX+' hạng mục cần xử lý':'')+(r.findings?'. '+r.findings:''),a:'Kết quả: '+(r.result||'—'),p:r.parts||'',w:r.s1||r.vendor||''};
+  if(r.type==='sc')return{c:r.desc||'',a:[r.cause&&'Nguyên nhân sơ bộ: '+r.cause,r.temp&&'Tạm thời: '+r.temp].filter(Boolean).join('. '),p:'',w:r.reporter||r.s1||''};
+  return{c:r.desc||'',a:[r.action,r.result&&'Kết quả: '+r.result].filter(Boolean).join('. '),p:r.parts||'',w:r.s1||r.vendor||''}}
+const monthMaint=key=>S.maint.filter(r=>(r.date||'').startsWith(key)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+
+/* ---- lịch bảo trì định kỳ ---- */
+function mtSched(){
+  const ev=S.settings.pmEvery||3,today=todayStr(),soon=addDays(today,14);
+  return [...S.cameras.map(c=>c.id),SYS].map(id=>{
+    const rs=S.maint.filter(r=>r.type==='pm'&&r.status==='done'&&(r.devs||[]).includes(id)).sort((a,b)=>b.date.localeCompare(a.date));
+    const last=rs[0],i=camInfo(id),due=last?(last.next||addMonths(last.date,ev)):'';
+    return{id,code:i.code,loc:i.loc,last:last?last.date:'',due,st:!last?'none':due<today?'over':due<=soon?'soon':'ok'}})}
+const SCH_L={over:['Quá hạn','bad',0],soon:['Sắp đến hạn (≤14 ngày)','warn',1],none:['Chưa có biên bản','n',2],ok:['Còn hạn','ok',3]};
+
+/* ===================== Giao diện tab Bảo trì ===================== */
+function vMaint(){
+  const r=cur.mtEdit&&S.maint.find(x=>x.id===cur.mtEdit);
+  if(r){$('view').innerHTML=mtEditor(r);return}
+  cur.mtEdit=null;
+  const key=mkey();
+  const list=S.maint.filter(x=>cur.mtAll||(x.date||'').startsWith(key)).filter(x=>!cur.mtType||x.type===cur.mtType)
+    .sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')));
+  const sch=mtSched().sort((a,b)=>SCH_L[a.st][2]-SCH_L[b.st][2]);
+  const cnt={over:0,soon:0,none:0,ok:0};sch.forEach(x=>cnt[x.st]++);
+  const need=cnt.over+cnt.soon+cnt.none;
+  const stP=x=>`<span class="pill ${x.status==='done'?'ok':x.status==='open'?'warn':'n'}">${MT_ST[x.status]||''}</span>`;
+  $('view').innerHTML=`
+  <div class="card"><div class="row"><div class="grow"><b>Bảo trì thiết bị & Biên bản</b>
+    <div class="mut" style="font-size:13px">Lập biên bản bảo trì định kỳ, ghi nhận sự việc khi thiết bị hư hỏng / có vấn đề, và biên bản khắc phục sự cố. Mỗi biên bản in được ra A4 để ký.</div></div></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri" data-mnew="pm">🛠 + Biên bản bảo trì định kỳ</button>
+      <button class="btn pri" data-mnew="sc">📄 + Biên bản ghi nhận sự việc</button>
+      <button class="btn pri" data-mnew="kp">🔧 + Biên bản khắc phục sự cố</button></div></div>
+  <div class="card"><details ${cnt.over||cnt.soon?'open':''}><summary style="cursor:pointer;font-weight:700">Lịch bảo trì định kỳ (chu kỳ ${esc(S.settings.pmEvery||3)} tháng)
+    ${cnt.over?`<span class="pill bad" style="margin-left:6px">${cnt.over} quá hạn</span>`:''}${cnt.soon?`<span class="pill warn" style="margin-left:6px">${cnt.soon} sắp đến hạn</span>`:''}${cnt.none?`<span class="pill n" style="margin-left:6px">${cnt.none} chưa có biên bản</span>`:''}<span class="pill ok" style="margin-left:6px">${cnt.ok} còn hạn</span></summary>
+    <p class="mut" style="font-size:13px;margin:8px 0">Thiết bị được tính là đã bảo trì khi nằm trong một biên bản <b>Bảo trì định kỳ</b> ở trạng thái <b>Hoàn thành</b>. Hạn kế tiếp = ngày bảo trì + chu kỳ (đổi ở Cài đặt) hoặc ngày bạn nhập tay trong biên bản.</p>
+    <div class="row" style="margin-bottom:8px"><button class="btn sm pri" data-mact="pmdue" ${need?'':'disabled'}>🛠 Lập biên bản bảo trì cho ${need} thiết bị chưa đạt hạn</button></div>
+    <div class="scroll" style="max-height:340px;overflow:auto"><table class="cams"><thead><tr><th>Thiết bị</th><th style="min-width:200px">Vị trí</th><th>Bảo trì gần nhất</th><th>Hạn kế tiếp</th><th>Tình trạng</th></tr></thead><tbody>
+    ${sch.map(x=>`<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.loc)}</td><td>${x.last?fmtD(x.last):'—'}</td><td>${x.due?fmtD(x.due):'—'}</td><td><span class="pill ${SCH_L[x.st][1]}">${SCH_L[x.st][0]}</span></td></tr>`).join('')}
+    </tbody></table></div></details></div>
+  <div class="card row"><div class="grow"><b>Danh sách biên bản</b></div>
+    <select id="mtFilter" style="width:auto"><option value="">Tất cả loại</option>${Object.entries(MT_TYPES).map(([k,t])=>`<option value="${k}" ${cur.mtType===k?'selected':''}>${t.name}</option>`).join('')}</select>
+    <label class="row" style="gap:6px"><input type="checkbox" id="mtAll" ${cur.mtAll?'checked':''}> Hiện tất cả các tháng</label></div>
+  ${list.length?'':`<div class="card mut">Chưa có biên bản nào ${cur.mtAll?'':'trong tháng '+cur.m+'/'+cur.y}.</div>`}
+  ${list.map(x=>{const T=MT_TYPES[x.type],sm=mtSum(x),inc=x.incId&&S.incidents.find(i=>i.id===x.incId);
+    return `<div class="card mtc ${x.type}"><div class="row"><b>${T.icon} ${esc(x.no)}</b><span class="pill n">${T.name}</span>${stP(x)}${x.type==='sc'&&(x.level==='Cao'||x.level==='Khẩn cấp')?`<span class="pill bad">${esc(x.level)}</span>`:''}<span class="mut">${fmtD(x.date)}${x.time?' · '+esc(x.time):''}</span><span class="grow"></span>
+      <button class="btn sm" data-mopen="${x.id}">Mở / sửa</button><button class="btn sm" data-mprint="${x.id}">🖨 In / PDF</button><button class="btn sm danger" data-mdelr="${x.id}">Xóa</button></div>
+      <div style="margin-top:6px"><b>Thiết bị:</b> ${esc(mtDevText(x))}</div>
+      <div class="mut" style="font-size:13.5px;margin-top:2px">${esc((sm.c||'').slice(0,170))}${(sm.c||'').length>170?'…':''}</div>
+      ${inc?`<div style="font-size:12.5px;margin-top:4px">🔗 Sự cố ngày ${fmtD(inc.date)} trong Nhật ký</div>`:''}</div>`}).join('')}`;
+}
+
+function mtEditor(r){
+  const T=MT_TYPES[r.type],devs=new Set(r.devs),ev=S.settings.pmEvery||3;
+  const I=(k,l,t,x)=>`<div><label class="f">${l}</label><input type="${t||'text'}" data-mf="${k}" value="${esc(r[k])}" ${x||''}></div>`;
+  const A=(k,l,ph)=>`<div style="grid-column:1/-1"><label class="f">${l}</label><textarea data-mf="${k}" placeholder="${esc(ph||'')}">${esc(r[k])}</textarea></div>`;
+  const SEL=(k,l,opts,blank)=>`<div><label class="f">${l}</label><select data-mf="${k}">${blank?'<option value="">— chọn —</option>':''}${opts.map(o=>`<option ${r[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+  const camRows=[...S.cameras.map(c=>[c.id,c.code,c.loc]),[SYS,'NVR/HDD','Đầu ghi NVR & ổ cứng (hệ thống chung)']];
+  let incs=[...S.incidents].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,80);
+  if(r.incId&&!incs.some(i=>i.id===r.incId)){const l=S.incidents.find(i=>i.id===r.incId);if(l)incs.push(l)}
+  const incSel=r.type==='pm'?'':`<div style="grid-column:1/-1"><label class="f">Liên kết sự cố trong tab "Sự cố" (không bắt buộc – chọn để tự điền thiết bị & mô tả)</label><select data-mf="incId"><option value="">— không liên kết —</option>${incs.map(i=>`<option value="${i.id}" ${r.incId===i.id?'selected':''}>${fmtD(i.date)} · ${esc(i.code||'')} · ${esc((i.desc||'').slice(0,60))}${i.status==='ok'?' (đã đạt)':''}</option>`).join('')}</select></div>`;
+  let body='';
+  if(r.type==='pm')body=`
+    ${I('vendor','Đơn vị / người thực hiện bảo trì')}
+    ${I('next','Ngày bảo trì tiếp theo (để trống = tự tính theo chu kỳ '+ev+' tháng)','date')}
+    <div style="grid-column:1/-1"><label class="f">Hạng mục bảo trì (chọn kết quả cho từng hạng mục)</label>
+      ${PM_ITEMS.map((t,i)=>`<div class="chk"><span style="flex:1">${i+1}. ${esc(t)}</span><select data-mchk="${i}" style="width:auto"><option value="">—</option>${Object.entries(MT_CHK).map(([k,v])=>`<option value="${k}" ${(r.chk||{})[i]===k?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}
+      <div style="margin-top:8px"><button class="btn sm" data-mact="chkall">✓ Đặt các hạng mục còn trống = Đạt</button></div></div>
+    ${A('findings','Phát hiện / tồn tại trong quá trình bảo trì')}
+    ${A('parts','Vật tư, linh kiện thay thế / bổ sung (nếu có)')}
+    ${SEL('result','Kết luận chung',MT_RES.pm,true)}`;
+  else if(r.type==='sc')body=`
+    ${I('found','Thời điểm xảy ra / phát hiện','datetime-local')}
+    ${I('reporter','Người phát hiện / báo cáo')}
+    ${SEL('level','Mức độ ảnh hưởng',MT_LV)}
+    ${incSel}
+    ${A('desc','Mô tả sự việc / hiện trạng thiết bị','Mất hình, mờ, lệch góc, hỏng nguồn, camera bị va đập...')}
+    ${A('impact','Ảnh hưởng (ngừng ghi hình, mất dữ liệu từ ... đến ..., khu vực không được giám sát...)')}
+    ${A('cause','Nguyên nhân sơ bộ')}
+    ${A('temp','Biện pháp an ninh tạm thời đã áp dụng')}
+    ${A('proposal','Đề xuất hướng xử lý / yêu cầu sửa chữa')}`;
+  else body=`
+    ${incSel}
+    ${I('found','Thời điểm phát hiện sự cố','datetime-local')}
+    ${I('vendor','Đơn vị / người thực hiện (IT nội bộ / nhà thầu)')}
+    ${I('t0','Bắt đầu khắc phục','datetime-local')}
+    ${I('t1','Hoàn thành khắc phục','datetime-local')}
+    <div style="grid-column:1/-1" id="mtDur">${mtDurHtml(r)}</div>
+    ${A('desc','Tình trạng sự cố ban đầu')}
+    ${A('cause','Nguyên nhân sự cố')}
+    ${A('action','Hành động khắc phục / sửa chữa đã thực hiện')}
+    ${A('parts','Vật tư, linh kiện thay thế (ghi rõ mã / số lượng)')}
+    ${A('verify','Kiểm tra sau khắc phục (hình ảnh, ghi hình, giờ hệ thống...)')}
+    ${SEL('result','Kết quả nghiệm thu',MT_RES.kp,true)}
+    ${A('prevent','Biện pháp phòng ngừa tái diễn')}
+    ${A('temp','Biện pháp an ninh tạm thời đã áp dụng')}`;
+  return `
+  <div class="card"><div class="row"><button class="btn" data-mback="1">← Danh sách</button><div class="grow"><b>${T.icon} ${T.name}</b> <span class="mut">· ${esc((S.settings.mcode||{})[r.type]||'')}</span></div>
+    <button class="btn pri" data-mprint="${r.id}">🖨 In / PDF biên bản</button><button class="btn danger" data-mdelr="${r.id}">Xóa</button></div></div>
+  <div class="card"><b>Thông tin chung</b><div class="grid2" style="margin-top:10px">
+    ${I('no','Số biên bản')}${I('date','Ngày lập','date')}${I('time','Giờ lập','time')}
+    <div><label class="f">Trạng thái</label><select data-mf="status">${Object.entries(MT_ST).map(([k,v])=>`<option value="${k}" ${r.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  </div></div>
+  <div class="card"><b>Thiết bị liên quan</b> <span class="mut" id="mtDevCnt">(${r.devs.length} đã chọn)</span>
+    <div class="row" style="margin:8px 0"><button class="btn sm" data-mact="devall">Chọn tất cả camera</button><button class="btn sm" data-mact="devnone">Bỏ chọn tất cả</button></div>
+    <div class="devs">${camRows.map(([id,code,loc])=>`<label class="chk"><input type="checkbox" data-mdev="${id}" ${devs.has(id)?'checked':''}><span><b>${esc(code)}</b> <span class="mut">${esc(loc)}</span></span></label>`).join('')}</div>
+    <div style="margin-top:10px"><label class="f">Thiết bị / vị trí khác (UPS, switch, AP, tủ rack, đường cáp...)</label><input type="text" data-mf="other" value="${esc(r.other)}"></div></div>
+  <div class="card"><b>Nội dung biên bản</b><div class="grid2" style="margin-top:10px">${body}${A('extra','Ghi chú khác')}</div></div>
+  <div class="card"><b>Chữ ký xác nhận (họ tên sẽ in dưới mỗi chữ ký)</b><div class="grid2" style="margin-top:10px">
+    ${[1,2,3].map(n=>`<div><label class="f">${esc(T.sig[n-1])}</label><input type="text" data-mf="s${n}" value="${esc(r['s'+n])}"></div>`).join('')}</div>
+    <p class="mut" style="font-size:12.5px;margin:10px 0 0">Dữ liệu tự lưu khi bạn nhập xong từng ô. Bấm <b>In / PDF</b> rồi chọn "Lưu dạng PDF" (khổ A4 dọc) hoặc in giấy để các bên ký.</p></div>`;
+}
+
+/* ===================== In biên bản (A4) ===================== */
+function setPage(size){
+  let s=document.getElementById('pgDyn');
+  if(!size){if(s)s.remove();return}
+  if(!s){s=document.createElement('style');s.id='pgDyn';document.head.appendChild(s)}
+  s.textContent='@media print{@page{size:'+size+';margin:12mm}}'}
+window.addEventListener('afterprint',()=>{setPage('');document.title=DOC_TITLE});
+function mtHTML(r){
+  const T=MT_TYPES[r.type],s=S.settings,dv=mtDevs(r),code=(s.mcode||{})[r.type]||'';
+  const P=v=>esc(v||'').replace(/\n/g,'<br>')||'&nbsp;';
+  const row=(l,v)=>`<tr><td class="lb">${l}</td><td>${P(v)}</td></tr>`;
+  const inc=r.incId&&S.incidents.find(i=>i.id===r.incId);
+  const dur=mtDur(r).map(x=>x.t+(x.late?' – QUÁ 24h (WRAP)':'')).join('\n');
+  let devRows=dv.map((d,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(d.code)}</td><td>${esc(d.loc)}</td></tr>`).join('');
+  if(r.other)devRows+=`<tr><td style="text-align:center">${dv.length+1}</td><td colspan="2">${esc(r.other)}</td></tr>`;
+  if(!devRows)devRows='<tr><td colspan="3">&nbsp;</td></tr>';
+  const when=fmtD(r.date)+(r.time?' – '+r.time:'');
+  let info='',more='';
+  if(r.type==='pm'){
+    info=row('Ngày thực hiện',when)+row('Đơn vị / người thực hiện',r.vendor)+row('Kỳ bảo trì tiếp theo',fmtD(r.next||addMonths(r.date,s.pmEvery||3)));
+    more=`<table style="margin-top:4mm"><tr><th style="width:10mm">STT</th><th>Hạng mục bảo trì</th><th style="width:32mm">Kết quả</th></tr>
+      ${PM_ITEMS.map((t,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(t)}</td><td style="text-align:center">${esc(MT_CHK[(r.chk||{})[i]]||'')}</td></tr>`).join('')}</table>
+      <table style="margin-top:4mm">${row('Phát hiện / tồn tại',r.findings)}${row('Vật tư, linh kiện thay thế',r.parts)}${row('Kết luận chung',r.result)}${row('Ghi chú',r.extra)}</table>`;
+  }else if(r.type==='sc'){
+    info=row('Ngày lập',when)+row('Thời điểm xảy ra / phát hiện',fmtDT(r.found))+row('Người phát hiện / báo cáo',r.reporter)+row('Mức độ ảnh hưởng',r.level)+(inc?row('Sự cố trong Nhật ký','Ngày '+fmtD(inc.date)+' – '+(inc.code||'')):'');
+    more=`<table style="margin-top:4mm">${row('Mô tả sự việc / hiện trạng',r.desc)}${row('Ảnh hưởng',r.impact)}${row('Nguyên nhân sơ bộ',r.cause)}${row('Biện pháp an ninh tạm thời',r.temp)}${row('Đề xuất hướng xử lý',r.proposal)}${row('Ghi chú',r.extra)}</table>`;
+  }else{
+    info=row('Ngày lập',when)+row('Thời điểm phát hiện sự cố',fmtDT(r.found))+row('Bắt đầu khắc phục',fmtDT(r.t0))+row('Hoàn thành khắc phục',fmtDT(r.t1))+(dur?row('Thời gian',dur):'')+row('Đơn vị / người thực hiện',r.vendor)+(inc?row('Sự cố trong Nhật ký','Ngày '+fmtD(inc.date)+' – '+(inc.code||'')):'');
+    more=`<table style="margin-top:4mm">${row('Tình trạng sự cố ban đầu',r.desc)}${row('Nguyên nhân sự cố',r.cause)}${row('Hành động khắc phục / sửa chữa',r.action)}${row('Vật tư, linh kiện thay thế',r.parts)}${row('Kiểm tra sau khắc phục',r.verify)}${row('Kết quả nghiệm thu',r.result)}${row('Biện pháp phòng ngừa tái diễn',r.prevent)}${row('Biện pháp an ninh tạm thời',r.temp)}${row('Ghi chú',r.extra)}</table>
+      <div style="font-size:10pt;margin-top:2mm"><i>Theo WRAP: sự cố mất tín hiệu / mờ hình phải được khắc phục trong vòng 24 giờ.</i></div>`;
+  }
+  return `<div class="bb">
+  <table class="nb"><tr><td style="width:62%"><b>${esc(s.company)}</b><br>${esc(s.dept)}</td><td style="text-align:right">Mã hiệu: ${esc(code)}<br>Lần ban hành: ${esc(s.issue)}</td></tr></table>
+  <h2>${esc(T.title)}</h2>
+  <div style="text-align:center;margin-bottom:4mm">Số: <b>${esc(r.no)}</b> &nbsp;·&nbsp; Trạng thái: ${esc(MT_ST[r.status]||'')}</div>
+  <table><tr><td class="lb">Số biên bản</td><td>${esc(r.no)}</td></tr>${info}</table>
+  <table style="margin-top:4mm"><tr><th style="width:10mm">STT</th><th style="width:34mm">Thiết bị / Mã camera</th><th>Vị trí lắp đặt</th></tr>${devRows}</table>
+  ${more}
+  <table class="sg" style="margin-top:6mm;page-break-inside:avoid"><tr>${T.sig.map(x=>`<td><b>${esc(x)}</b><br><i>(Ký, ghi rõ họ tên)</i></td>`).join('')}</tr><tr>${['s1','s2','s3'].map(k=>`<td class="sp" style="vertical-align:bottom"><b>${esc(r[k])}</b></td>`).join('')}</tr></table></div>`;
+}
+function mtPrint(id){
+  const r=S.maint.find(x=>x.id===id);if(!r)return;
+  setPage('A4 portrait');document.title=r.no||DOC_TITLE;
+  $('printArea').innerHTML=mtHTML(r);setTimeout(()=>window.print(),60)}
+/* trang Nhật ký bảo trì trong báo cáo tháng (khổ A3 ngang) */
+function mtMonthPage(M){
+  const rows=monthMaint(M.y+'-'+pad(M.mo));if(!rows.length)return '';
+  const hd=['STT','Số biên bản','Loại biên bản','Ngày','Thiết bị / Camera','Nội dung / Sự việc','Xử lý / Kết quả','Vật tư, linh kiện','Người thực hiện','Trạng thái'];
+  return `<div class="pg"><div style="text-align:center;font-weight:700;font-size:13pt">NHẬT KÝ BẢO TRÌ THIẾT BỊ & BIÊN BẢN SỰ VIỆC / KHẮC PHỤC (CAMERA – WRAP) – Tháng ${pad(M.mo)}/${M.y}</div>
+  <div style="text-align:center;font-size:9pt;margin:2mm 0 4mm">${esc(M.s.company)} · ${esc(M.s.code)}</div>
+  <table class="pt" style="font-size:9pt"><colgroup>${[8,30,28,22,50,70,70,36,34,30].map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>
+  <tr>${hd.map(t=>`<td class="hd">${t}</td>`).join('')}</tr>
+  ${rows.map((r,i)=>{const sm=mtSum(r);return `<tr><td>${i+1}</td><td>${esc(r.no)}</td><td>${MT_TYPES[r.type].name}</td><td>${fmtD(r.date)}</td><td class="l">${esc(mtDevText(r))}</td><td class="l">${esc(sm.c)}</td><td class="l">${esc(sm.a)}</td><td class="l">${esc(sm.p)}</td><td>${esc(sm.w)}</td><td>${MT_ST[r.status]||''}</td></tr>`}).join('')}</table></div>`;
+}
+
+/* ===================== Sự kiện tab Bảo trì ===================== */
+$('view').addEventListener('click',e=>{
+  const t=e.target;let b;
+  if((b=t.closest('[data-mnew]'))){mtNew(b.dataset.mnew);return}
+  if((b=t.closest('[data-mopen]'))){cur.mtEdit=b.dataset.mopen;render();window.scrollTo(0,0);return}
+  if(t.closest('[data-mback]')){cur.mtEdit=null;render();window.scrollTo(0,0);return}
+  if((b=t.closest('[data-mprint]'))){mtPrint(b.dataset.mprint);return}
+  if((b=t.closest('[data-mkinc]'))){mtFromInc(b.dataset.mkinc,b.dataset.incid);return}
+  if((b=t.closest('[data-mdelr]'))){
+    const r=S.maint.find(x=>x.id===b.dataset.mdelr);
+    if(r&&confirm('Xóa biên bản '+r.no+'? Không thể hoàn tác.')){S.maint=S.maint.filter(x=>x!==r);if(cur.mtEdit===r.id)cur.mtEdit=null;save();render()}
+    return}
+  if((b=t.closest('[data-mact]'))){
+    const a=b.dataset.mact;
+    if(a==='pmdue'){const ids=mtSched().filter(x=>x.st!=='ok').map(x=>x.id);if(!ids.length){toast('Tất cả thiết bị còn hạn bảo trì');return}mtNew('pm',{devs:ids});return}
+    const r=cur.mtEdit&&S.maint.find(x=>x.id===cur.mtEdit);if(!r)return;
+    if(a==='devall'){r.devs=S.cameras.map(c=>c.id).concat(r.devs.includes(SYS)?[SYS]:[]);mtSnap(r);save();rr()}
+    else if(a==='devnone'){r.devs=[];mtSnap(r);save();rr()}
+    else if(a==='chkall'){r.chk=r.chk||{};PM_ITEMS.forEach((_,i)=>{if(!r.chk[i])r.chk[i]='ok'});save();rr()}
+  }
+});
+$('view').addEventListener('input',e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.mf)return;
+  const r=S.maint.find(x=>x.id===cur.mtEdit);if(!r)return;
+  r[t.dataset.mf]=t.value;
+  if(['found','t0','t1'].includes(t.dataset.mf)){const d=$('mtDur');if(d)d.innerHTML=mtDurHtml(r)}
+});
+$('view').addEventListener('change',e=>{
+  const t=e.target;if(!t.dataset)return;
+  if(t.dataset.mset){
+    const k=t.dataset.mset;
+    if(k==='pmEvery')S.settings.pmEvery=Math.min(24,Math.max(1,Math.round(+t.value)||3));
+    else if(k.startsWith('mc.')){S.settings.mcode=Object.assign({},S.settings.mcode);S.settings.mcode[k.slice(3)]=t.value.trim()}
+    save();return}
+  if(t.id==='mtAll'){cur.mtAll=t.checked;render();return}
+  if(t.id==='mtFilter'){cur.mtType=t.value;render();return}
+  const r=cur.mtEdit&&S.maint.find(x=>x.id===cur.mtEdit);if(!r)return;
+  if(t.dataset.mchk!==undefined){r.chk=r.chk||{};if(t.value)r.chk[t.dataset.mchk]=t.value;else delete r.chk[t.dataset.mchk];save();return}
+  if(t.dataset.mdev){
+    const st=new Set(r.devs);t.checked?st.add(t.dataset.mdev):st.delete(t.dataset.mdev);r.devs=[...st];mtSnap(r);save();
+    const c=$('mtDevCnt');if(c)c.textContent='('+r.devs.length+' đã chọn)';return}
+  if(t.dataset.mf){
+    const k=t.dataset.mf;r[k]=t.value;
+    if(k==='incId'){mtLinkInc(r);save();rr();return}
+    if(k==='status'&&t.value==='done')mtDone(r);
+    save()}
+});
+
+/* ===================== Đạt nhiều ngày một lần (v1.2) ===================== */
+function rangeTick(){
+  const t=todayStr(),ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="md"><h3>Đạt nhiều ngày một lần</h3>
+   <div class="mut" style="margin-bottom:10px;font-size:13.5px">Đánh dấu ✓ Đạt cho tất cả camera và NVR/HDD trong khoảng ngày đã chọn. Chỉ điền ô còn trống – không ghi đè ô đã tick hoặc đã báo lỗi. Camera nào lỗi thì sau đó mở ngày đó bấm ✗.</div>
+   <div class="grid2"><div><label class="f">Từ ngày</label><input type="date" id="rf" value="${cur.sel<=t?cur.sel:t}" max="${t}"></div>
+   <div><label class="f">Đến ngày</label><input type="date" id="rt" value="${cur.sel<=t?cur.sel:t}" max="${t}"></div></div>
+   <label class="chk"><input type="checkbox" id="rs"> Bỏ qua Chủ nhật</label>
+   <div style="margin-top:6px"><label class="f">Ký hiệu người kiểm tra (để trống = không điền)</label><input type="text" id="rg" maxlength="6" value="${esc(S.settings.inspector||'')}"></div>
+   <div class="hint" id="rn" style="margin-top:10px"></div>
+   <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" id="rc">Hủy</button><button class="btn pri" id="ro">✓ Đạt các ngày đã chọn</button></div></div>`;
+  document.body.appendChild(ov);
+  const days=()=>{const a=ov.querySelector('#rf').value,b=ov.querySelector('#rt').value,sk=ov.querySelector('#rs').checked,o=[];
+    if(!a||!b||a>b)return null;let d=a;
+    for(let n=0;d<=b&&d<=t&&n<400;n++,d=addDays(d,1)){if(sk&&new Date(d+'T00:00').getDay()===0)continue;o.push(d)}
+    return o};
+  const ids=()=>[...S.cameras.map(c=>c.id),SYS];
+  const upd=()=>{const l=days(),e=ov.querySelector('#rn'),b=ov.querySelector('#ro');
+    if(!l){e.textContent='Khoảng ngày không hợp lệ (Từ ngày phải ≤ Đến ngày).';b.disabled=true;return}
+    let n=0;l.forEach(ds=>{const m=MM(ds.slice(0,7)),day=+ds.slice(8);ids().forEach(id=>{if(!(m.rec[id]&&m.rec[id][day]))n++})});
+    e.textContent=`${l.length} ngày · sẽ tick Đạt cho ${n} ô còn trống.`;b.disabled=!l.length};
+  ov.addEventListener('input',upd);ov.addEventListener('change',upd);upd();
+  ov.querySelector('#rc').onclick=()=>ov.remove();
+  ov.querySelector('#ro').onclick=()=>{
+    const l=days();if(!l||!l.length)return;const sg=ov.querySelector('#rg').value.trim();let n=0;
+    l.forEach(ds=>{const m=MM(ds.slice(0,7)),day=+ds.slice(8);
+      ids().forEach(id=>{const r=m.rec[id]||(m.rec[id]={});if(!r[day]){r[day]='ok';n++}});
+      if(sg&&!m.sign[day])m.sign[day]=sg});
+    save();ov.remove();toast(`Đã tick Đạt ${n} ô trong ${l.length} ngày`);render()};
+}
+$('view').addEventListener('click',e=>{if(e.target.closest('#dRange'))rangeTick()});
 
 /* ===================== Khởi động ===================== */
 render();

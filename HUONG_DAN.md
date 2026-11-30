@@ -26,3 +26,15 @@ Cấu hình một lần (IT):
 6. Bấm **Đăng nhập Microsoft**, rồi **Sao lưu lên SharePoint ngay** để thử.
 
 Sau đó: tự động sao lưu ~25 giây sau mỗi thay đổi (file `CameraWRAP_data.json`, SharePoint giữ lịch sử phiên bản); khi Xuất Excel, bản báo cáo cũng được lưu vào thư mục con `BaoCao`. Đổi máy: đăng nhập rồi **Khôi phục từ SharePoint**.
+
+## v1.2 – Bảo trì thiết bị & Biên bản (tab "Bảo trì")
+Có 3 loại biên bản, mỗi biên bản có số tự động (BB-BT/SV/KP-năm-STT), chọn nhiều thiết bị (camera, NVR/HDD, hoặc thiết bị khác như UPS/switch), in A4 dọc có khung ký tên (chọn "Lưu dạng PDF" nếu cần file):
+- **🛠 Bảo trì định kỳ**: checklist 12 hạng mục (vệ sinh, nguồn/PoE, góc quay, hồng ngoại, giờ hệ thống, ghi hình, HDD, UPS...), phát hiện tồn tại, vật tư thay thế, kết luận. Khi để trạng thái **Hoàn thành**, thiết bị được tính vào **Lịch bảo trì định kỳ** (chu kỳ mặc định 3 tháng, đổi ở Cài đặt) – app báo *quá hạn / sắp đến hạn / chưa bảo trì* và có nút lập nhanh biên bản cho các thiết bị đến hạn.
+- **📄 Ghi nhận sự việc** (khi thiết bị hư hỏng / có vấn đề): thời điểm phát hiện, người phát hiện, mức độ, mô tả, ảnh hưởng, nguyên nhân sơ bộ, biện pháp tạm thời, đề xuất.
+- **🔧 Khắc phục sự cố**: nguyên nhân, hành động sửa chữa, vật tư, thời gian bắt đầu/hoàn thành (tự tính thời gian, cảnh báo **quá 24h theo WRAP**), kiểm tra sau sửa, nghiệm thu, phòng ngừa.
+
+Liên kết với tab **Sự cố**: mỗi sự cố có nút **📄 BB sự việc / 🔧 BB khắc phục** – tự điền camera, mô tả. Khi biên bản khắc phục chuyển sang Hoàn thành + nghiệm thu Đạt, app hỏi có đóng sự cố trong Nhật ký (Đạt, ngày hoàn thành, hành động khắc phục) không.
+
+Báo cáo tháng: **Xuất Excel** có thêm sheet thứ 3 `Nhat_Ky_Bao_Tri_Thiet_Bi`; **In / PDF** tháng có thêm trang nhật ký bảo trì. Mã hiệu các biểu mẫu (mặc định BM-AN-WRAP-02/03/04) sửa ở Cài đặt. Dữ liệu cũ (v1.0/1.1) tự được nâng cấp, sao lưu JSON / SharePoint đã gồm biên bản.
+
+**Quên kiểm tra nhiều ngày?** Tab *Theo ngày* → **📅 Đạt nhiều ngày…** → chọn Từ ngày / Đến ngày (có thể bỏ qua Chủ nhật, điền ký hiệu người kiểm tra) → app tick ✓ Đạt các ô còn trống (không ghi đè ô đã tick/lỗi, không tick ngày chưa tới). Camera nào lỗi thì mở đúng ngày đó bấm ✗.
