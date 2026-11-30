@@ -79,6 +79,7 @@ table.cams th{background:var(--hd);padding:6px;font-size:12px}
 table.cams td{border-bottom:1px solid var(--line);padding:5px;vertical-align:middle}
 table.cams td input[type=text]{padding:6px 8px}
 table.cams .ck{text-align:center}
+table.cams td select{min-width:128px}table.cams td input[type=date]{min-width:136px}
 .scroll{overflow-x:auto}
 /* modal */
 .ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:14px}
@@ -116,6 +117,7 @@ details>summary{list-style-position:inside}
   .bb td.lb{width:50mm;font-weight:700;background:#f3f5f9}
   .bb table.sg td{border:0;text-align:center;width:33.3%}
   .bb table.sg td.sp{height:28mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media (max-width:640px){main{padding:10px}.cam{flex-wrap:wrap}.tg{width:100%}.tg button{flex:1}header.top{position:static}nav.tabs{top:0}}
 </style>
@@ -255,7 +257,7 @@ const ao="|";function so(e){const{skus:t,libraryName:r,libraryVersion:n,extensio
 <script>
 'use strict';
 /* ===================== Dữ liệu & lưu trữ ===================== */
-const APP_VER='1.2';
+const APP_VER='1.3';
 const LS='camwrap_v1';
 const ITEMS=['Nguồn & Tín hiệu','Hình ảnh rõ nét','Góc quay không che khuất','Hồng ngoại ban đêm','Đúng ngày & giờ chuẩn','Ghi hình & Lưu trữ (≥30d)'];
 const ITEMS_X=['Nguồn &\nTín hiệu','Hình ảnh\nrõ nét','Góc quay\nkhông che khuất','Hồng ngoại\nban đêm','Đúng ngày\n& giờ chuẩn','Ghi hình &\nLưu trữ (≥30d)'];
@@ -272,15 +274,15 @@ const DEF_CAMS=[
 let uidN=0; const uid=()=>'i'+Date.now().toString(36)+(uidN++).toString(36)+Math.random().toString(36).slice(2,5);
 const pad=n=>String(n).padStart(2,'0');
 function fresh(){return{v:1,
-  settings:{company:'CÔNG TY TNHH MAY MẶC ...................................................',dept:'BỘ PHẬN AN NINH / IT / TUÂN THỦ (COMPLIANCE)',code:'BM-AN-WRAP-01',issue:'01',retention:30,inspector:'',temp:'Cử nhân viên bảo vệ tuần tra tăng cường khu vực camera lỗi',sp:{clientId:'',tenant:'organizations',link:'',auto:true,report:true,last:''},pmEvery:3,mcode:{pm:'BM-AN-WRAP-02',sc:'BM-AN-WRAP-03',kp:'BM-AN-WRAP-04'}},
+  settings:{company:'CÔNG TY TNHH MAY MẶC ...................................................',dept:'BỘ PHẬN AN NINH / IT / TUÂN THỦ (COMPLIANCE)',code:'BM-AN-WRAP-01',issue:'01',retention:30,inspector:'',temp:'Cử nhân viên bảo vệ tuần tra tăng cường khu vực camera lỗi',sp:{clientId:'',tenant:'organizations',link:'',auto:true,report:true,last:''},pmEvery:3,mcode:{pm:'BM-AN-WRAP-02',sc:'BM-AN-WRAP-03',kp:'BM-AN-WRAP-04',tb:'BM-AN-WRAP-05',ds:'BM-AN-WRAP-06',tr:'BM-AN-WRAP-07'}},
   cameras:DEF_CAMS.map((c,i)=>({id:uid(),code:'CAM-'+pad(i+1),loc:c[0],items:[1,1,1,1,1,1]})),
   months:{},incidents:[],maint:[]};}
 function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&Array.isArray(j.cameras))return normS(j)}catch(e){}return fresh()}
 function normS(j){
   const f=fresh().settings;j.maint=Array.isArray(j.maint)?j.maint:[];j.incidents=j.incidents||[];j.months=j.months||{};j.settings=j.settings||{};
   for(const k in f)if(!(k in j.settings))j.settings[k]=f[k];
-  j.settings.mcode=Object.assign({},f.mcode,j.settings.mcode||{});return j}
-let S=load();
+  j.settings.mcode=Object.assign({},f.mcode,j.settings.mcode||{});return legalNorm(j)}
+let S=load();/* v1.3: bổ sung dữ liệu pháp lý ngay sau khi nạp module bên dưới */
 let saveWarned=false;
 function save(noAuto){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;toast('Không lưu được dữ liệu trên trình duyệt này! Hãy xuất file Sao lưu.')}}if(!noAuto)schedAuto()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -378,17 +380,17 @@ function autoNote(camId,key=mkey()){
 }
 
 /* ===================== Giao diện ===================== */
-const TABS=[['day','Theo ngày'],['grid','Bảng tháng'],['inc','Sự cố'],['mt','Bảo trì'],['cam','Camera'],['set','Cài đặt']];
+const TABS=[['day','Theo ngày'],['grid','Bảng tháng'],['inc','Sự cố'],['mt','Bảo trì'],['law','Pháp lý'],['cam','Camera'],['set','Cài đặt']];
 function renderTabs(){
   const open=S.incidents.filter(i=>i.status!=='ok').length;
-  $('tabs').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" class="${cur.tab===k?'on':''}">${t}${k==='inc'&&open?`<span class="badge">${open}</span>`:''}${k==='mt'&&S.maint.some(r=>r.status!=='done')?`<span class="badge" style="background:var(--warn)">${S.maint.filter(r=>r.status!=='done').length}</span>`:''}</button>`).join('');
+  $('tabs').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" class="${cur.tab===k?'on':''}">${t}${k==='inc'&&open?`<span class="badge">${open}</span>`:''}${k==='law'&&legalScore(legalEval()).bad?`<span class="badge">${legalScore(legalEval()).bad}</span>`:''}${k==='mt'&&S.maint.some(r=>r.status!=='done')?`<span class="badge" style="background:var(--warn)">${S.maint.filter(r=>r.status!=='done').length}</span>`:''}</button>`).join('');
 }
 function renderHead(){
   $('codeTag').textContent=S.settings.code;
   $('mSel').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}" ${cur.m===i+1?'selected':''}>Tháng ${i+1}</option>`).join('');
   $('yIn').value=cur.y;
 }
-function render(){renderHead();renderTabs();({day:vDay,grid:vGrid,inc:vInc,mt:vMaint,cam:vCam,set:vSet})[cur.tab]()}
+function render(){renderHead();renderTabs();({day:vDay,grid:vGrid,inc:vInc,mt:vMaint,law:vLaw,cam:vCam,set:vSet})[cur.tab]()}
 
 function setMonth(y,m){
   cur.y=y;cur.m=m;
@@ -489,6 +491,9 @@ function vSet(){
    <div><label class="f">Mã hiệu BB bảo trì định kỳ</label><input type="text" data-mset="mc.pm" value="${esc((s.mcode||{}).pm)}"></div>
    <div><label class="f">Mã hiệu BB ghi nhận sự việc</label><input type="text" data-mset="mc.sc" value="${esc((s.mcode||{}).sc)}"></div>
    <div><label class="f">Mã hiệu BB khắc phục sự cố</label><input type="text" data-mset="mc.kp" value="${esc((s.mcode||{}).kp)}"></div>
+   <div><label class="f">Mã hiệu Thông báo camera (pháp lý)</label><input type="text" data-mset="mc.tb" value="${esc((s.mcode||{}).tb)}"></div>
+   <div><label class="f">Mã hiệu Danh sách NLĐ đã được thông báo</label><input type="text" data-mset="mc.ds" value="${esc((s.mcode||{}).ds)}"></div>
+   <div><label class="f">Mã hiệu Nhật ký truy xuất dữ liệu</label><input type="text" data-mset="mc.tr" value="${esc((s.mcode||{}).tr)}"></div>
   </div></div>
   <div class="card"><b>Thông tin riêng tháng ${cur.m}/${cur.y}</b><div class="grid2" style="margin-top:10px">
    <div><label class="f">Đầu ghi (NVR/DVR) số</label><input type="text" data-m="nvr" value="${esc(m.nvr)}"></div>
@@ -521,11 +526,11 @@ $('view').addEventListener('click',e=>{
     change(id,day,r===''?'ok':r==='ok'?'x':'x',render);return}
   if((b=t.closest('#incAdd'))){const ds=todayStr();S.incidents.push({id:uid(),key:'man|'+uid(),date:ds,camId:S.cameras[0]?S.cameras[0].id:SYS,code:S.cameras[0]?S.cameras[0].code:'',loc:S.cameras[0]?S.cameras[0].loc:'',desc:'',temp:S.settings.temp,fix:'',done:'',status:'open'});save();render();return}
   if((b=t.closest('[data-del]'))){if(confirm('Xóa sự cố này khỏi nhật ký?')){const i=S.incidents.find(x=>x.id===b.dataset.del);if(i){S.incidents=S.incidents.filter(x=>x!==i);const[ci,di]=(i.key||'').split('|');if(ci&&di&&di.length===10&&di.startsWith(mkey(+di.slice(0,4),+di.slice(5,7)))){const m=MM(di.slice(0,7));if(m.rec[ci]&&m.rec[ci][+di.slice(8)]==='x')delete m.rec[ci][+di.slice(8)]}}save();render()}return}
-  if((b=t.closest('#camAdd'))){S.cameras.push({id:uid(),code:'CAM-'+pad(S.cameras.length+1),loc:'',items:[1,1,1,1,1,1]});save();render();return}
+  if((b=t.closest('#camAdd'))){S.cameras.push({id:uid(),code:'CAM-'+pad(S.cameras.length+1),loc:'',items:[1,1,1,1,1,1],lz:'',audio:0,sign:'',signDate:'',lnote:''});save();render();return}
   if((b=t.closest('[data-mv]'))){const id=b.closest('tr').dataset.cam,i=S.cameras.findIndex(c=>c.id===id),j=i+Number(b.dataset.mv);if(j>=0&&j<S.cameras.length){[S.cameras[i],S.cameras[j]]=[S.cameras[j],S.cameras[i]];save();render()}return}
   if((b=t.closest('[data-cdel]'))){const id=b.closest('tr').dataset.cam,c=S.cameras.find(c=>c.id===id);if(confirm(`Xóa camera ${c.code}? Kết quả đã tick của camera này trong các tháng cũ sẽ không còn hiển thị.`)){S.cameras=S.cameras.filter(x=>x!==c);save();render()}return}
   if((b=t.closest('#bBak'))){backup();return}
-  if((b=t.closest('#bReset'))){if(confirm('XÓA TOÀN BỘ dữ liệu (camera, kết quả kiểm tra, sự cố)? Không thể hoàn tác. Hãy sao lưu trước.')&&confirm('Chắc chắn xóa?')){S=fresh();save();render()}return}
+  if((b=t.closest('#bReset'))){if(confirm('XÓA TOÀN BỘ dữ liệu (camera, kết quả kiểm tra, sự cố)? Không thể hoàn tác. Hãy sao lưu trước.')&&confirm('Chắc chắn xóa?')){S=legalNorm(fresh());save();render()}return}
 });
 $('view').addEventListener('change',e=>{
   const t=e.target;
@@ -649,6 +654,28 @@ async function exportXlsx(){
       if(o){const len=Math.max(sm.c.length/44,sm.a.length/44,mtDevText(o).length/24,sm.p.length/24);w3.getRow(rr3).height=Math.max(30,Math.ceil(len)*14)}else w3.getRow(rr3).height=22;
     });
   }
+  /* Sheet 4-5 (v1.3): pháp lý camera */
+  {
+    const mk=(name,title,sub,heads,widths,rows,leftCols)=>{
+      const w=wb.addWorksheet(name,{pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+      widths.forEach((x,i)=>w.getColumn(i+1).width=x);
+      const sx=(addr,v,o={})=>{const c=w.getCell(addr);c.value=v;c.font={name:TNR,size:o.sz||10,bold:!!o.b};c.alignment={horizontal:o.h||'center',vertical:'middle',wrapText:true};if(o.fill)c.fill=fill(o.fill);if(o.border)c.border=B;return c};
+      const last=w.getCell(1,heads.length).address.replace(/\d+/,'');
+      w.mergeCells('A1:'+last+'1');sx('A1',title,{sz:14,b:1});w.getRow(1).height=26;
+      w.mergeCells('A2:'+last+'2');sx('A2',sub,{sz:10});
+      heads.forEach((t,i)=>sx(w.getCell(4,i+1).address,t,{b:1,fill:HD,border:1}));w.getRow(4).height=34;
+      rows.forEach((r,i)=>{r.forEach((v,k)=>sx(w.getCell(5+i,k+1).address,v,{border:1,h:leftCols.includes(k)?'left':'center'}));w.getRow(5+i).height=r.some(v=>String(v||'').length>40)?32:22});
+    };
+    const L=S.legal,N=L.notice;
+    mk('Dang_Ky_Camera_Phap_Ly','ĐĂNG KÝ CAMERA THEO QUY ĐỊNH BẢO VỆ DỮ LIỆU CÁ NHÂN (NĐ 330/2026/NĐ-CP)','Thông báo số '+(N.no||'…')+(N.date?' ngày '+fmtD(N.date):'')+'  ·  '+S.settings.company,
+      ['STT','Mã camera','Vị trí lắp đặt','Loại khu vực','Ghi âm','Biển báo','Ngày gắn biển','Ghi chú'],[5,12,46,40,9,20,14,34],
+      S.cameras.map((c,i)=>[i+1,c.code,c.loc,LZ[c.lz]||'(chưa phân loại)',c.audio?'Có':'Không',SGN[c.sign||'']||'',fmtD(c.signDate),c.lnote||'']),[2,3,7]);
+    const k=M.y+'-'+pad(M.mo),lr=L.log.filter(x=>(x.date||'').startsWith(k)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+    while(lr.length<12)lr.push(null);
+    mk('Nhat_Ky_Truy_Xuat_Du_Lieu','NHẬT KÝ TRUY XUẤT / TRÍCH XUẤT / HỦY DỮ LIỆU CAMERA','Tháng '+pad(M.mo)+'/'+M.y+'  ·  '+S.settings.company,
+      ['STT','Ngày','Giờ','Thao tác','Camera / vị trí','Khoảng thời gian dữ liệu','Người yêu cầu','Người thực hiện','Người phê duyệt','Nơi nhận','Mục đích / căn cứ'],[5,12,8,26,22,24,20,20,20,20,40],
+      lr.map((x,i)=>x?[i+1,fmtD(x.date),x.time||'',LG_TYPES[x.type]||'',x.cams||'',x.period||'',x.req||'',x.by||'',x.approver||'',x.recipient||'',(x.purpose||'')+(x.note?' ('+x.note+')':'')]:[i+1,'','','','','','','','','','']),[3,4,5,10]);
+  }
   const buf=await wb.xlsx.writeBuffer();
   const xb=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fn=`Kiem_Tra_Camera_WRAP_${M.y}-${pad(M.mo)}.xlsx`;
   dl(xb,fn);toast('Đã xuất file Excel');
@@ -682,7 +709,7 @@ function printReport(){setPage('');
   <table class="pt" style="font-size:9pt"><colgroup><col style="width:8mm"><col style="width:24mm"><col style="width:22mm"><col style="width:60mm"><col style="width:75mm"><col style="width:65mm"><col style="width:65mm"><col style="width:24mm"><col style="width:36mm"></colgroup>
   <tr>${['STT','Ngày phát hiện','Mã Camera','Vị trí lắp đặt','Mô tả chi tiết sự cố','Biện pháp an ninh tạm thời','Hành động khắc phục / Sửa chữa (IT / Nhà thầu)','Ngày hoàn thành','Trạng thái & Xác nhận'].map(t=>`<td class="hd">${t}</td>`).join('')}</tr>
   ${rows.map((o,i)=>o?`<tr><td>${i+1}</td><td>${fmtD(o.date)}</td><td>${esc(o.code)}</td><td class="l">${esc(o.loc)}</td><td class="l">${esc(o.desc)}</td><td class="l">${esc(o.temp)}</td><td class="l">${esc(o.fix)}</td><td>${fmtD(o.done)}</td><td>${o.status==='ok'?'Đạt (Đã xác nhận)':'Chưa đạt'}</td></tr>`:`<tr style="height:9mm"><td>${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table></div>`;
-  h+=mtMonthPage(M);
+  h+=mtMonthPage(M);h+=legalMonthPage(M);
   $('printArea').innerHTML=h;
   setTimeout(()=>window.print(),60);
 }
@@ -1136,7 +1163,300 @@ function rangeTick(){
 }
 $('view').addEventListener('click',e=>{if(e.target.closest('#dRange'))rangeTick()});
 
+/* ===================== Pháp lý camera nơi làm việc (v1.3) ===================== */
+/* Căn cứ: Nghị định 330/2026/NĐ-CP (hiệu lực 19/8/2026) – Điều 61.2.c, 61.4.a, 71.1.a (theo bài viết LuatVietnam) */
+const LZ={sx:'Khu sản xuất / kho / vận hành',cong:'Cổng, hàng rào, bãi xe (có người ngoài ra vào)',ct:'Khu công cộng / tiếp khách / dịch vụ khách hàng',kt:'Phòng kỹ thuật / server',rieng:'Khu riêng tư: nghỉ ngơi, ăn uống, thay đồ, vệ sinh',khac:'Khác'};
+const SGN={'':'Chưa có',vl:'Biển báo vật lý',dt:'Thông báo điện tử',both:'Cả hai'};
+const LG_TYPES={view:'Xem lại hình ảnh',copy:'Trích xuất / sao chép dữ liệu',give:'Cung cấp cho bên thứ ba / cơ quan chức năng',del:'Hủy / xóa dữ liệu'};
+const ST_HOW=['Họp phổ biến','Ký xác nhận bản thông báo','Gửi email / Zalo','Dán bảng thông báo','Khác'];
+const LG_CHECKS=[
+ ['m1','Thông báo đã nêu đủ: khu vực lắp đặt, mục đích, phạm vi dữ liệu thu thập, biện pháp quản lý & bảo vệ dữ liệu'],
+ ['m2','Phân quyền truy cập đầu ghi / NVR: mỗi người một tài khoản, đã đổi mật khẩu mặc định, NVR đặt nơi có khóa'],
+ ['m3','Có quy trình xem lại / trích xuất / cung cấp dữ liệu camera và ghi vào Nhật ký truy xuất'],
+ ['m4','Có quy định thời hạn lưu trữ và cách hủy, xóa dữ liệu đến mức không thể khôi phục khi hết hạn / hết mục đích'],
+ ['m5','Đã cập nhật nội quy lao động / quy chế bảo vệ dữ liệu cá nhân và phổ biến cho người lao động'],
+ ['m6','Đã lưu bằng chứng đã thông báo (biên bản họp, email, bảng thông báo, danh sách ký xác nhận)'],
+ ['m7','Có quy định rà soát lại thông báo & biển báo mỗi khi thêm / di dời / đổi mục đích camera']];
+Object.assign(cur,{lawSec:'ov',lgAll:false});
+
+function guessZone(loc){const s=(loc||'').toLowerCase();
+  if(/nhà vệ sinh|vệ sinh|thay đồ|phòng thay|nghỉ ngơi|phòng nghỉ|nhà ăn|căng tin|canteen|ăn trưa|phòng y tế|vắt sữa/.test(s))return 'rieng';
+  if(/server|máy chủ|nvr|dvr|tủ rack/.test(s))return 'kt';
+  if(/tiếp khách|lễ tân|reception|showroom|khách hàng/.test(s))return 'ct';
+  if(/cổng|hàng rào|bãi đỗ|bãi xe|chu vi|loading/.test(s))return 'cong';
+  return 'sx'}
+function legalDef(){return{
+  notice:{no:'',date:'',eff:'',place:'',purpose:'Bảo đảm an ninh, an toàn người và tài sản; kiểm soát ra vào; đáp ứng yêu cầu đánh giá an ninh chuỗi cung ứng của khách hàng (WRAP / C-TPAT); hỗ trợ quản lý việc chấp hành nội quy lao động; làm căn cứ xác minh khi xảy ra sự cố, khiếu nại, tranh chấp.',
+    access:'Ban Giám đốc, Trưởng bộ phận An ninh / Tuân thủ và nhân sự IT / bảo vệ được phân quyền',contact:'Bộ phận Nhân sự / An ninh – Tuân thủ',signer:'',signerTitle:'Giám đốc',extra:'',printed:'',snap:''},
+  checks:{},staff:[],log:[],sign:{lang:'vi-en',loc:''}}}
+function legalNorm(j){
+  const d=legalDef();j.legal=j.legal||{};
+  j.legal.notice=Object.assign({},d.notice,j.legal.notice||{});j.legal.sign=Object.assign({},d.sign,j.legal.sign||{});
+  j.legal.checks=j.legal.checks||{};j.legal.staff=Array.isArray(j.legal.staff)?j.legal.staff:[];j.legal.log=Array.isArray(j.legal.log)?j.legal.log:[];
+  (j.cameras||[]).forEach(c=>{if(c.lz===undefined)c.lz=guessZone(c.loc);if(c.audio===undefined)c.audio=0;if(c.sign===undefined)c.sign='';if(c.signDate===undefined)c.signDate='';if(c.lnote===undefined)c.lnote=''});
+  return j}
+
+/* ---- đánh giá tuân thủ ---- */
+function camWarns(c){
+  const w=[];
+  if(!c.lz)w.push(['warn','Chưa phân loại khu vực']);
+  if(c.lz==='rieng')w.push(['bad','Khu riêng tư – cần rà soát']);
+  if(c.lz==='ct'&&!c.sign)w.push(['bad','Thiếu biển báo (bắt buộc)']);
+  if(c.lz==='cong'&&!c.sign)w.push(['warn','Nên có biển báo']);
+  if(c.audio)w.push(['warn','Có ghi âm']);
+  return w}
+function legalEval(){
+  const L=S.legal,N=L.notice,cams=S.cameras,out=[];
+  const cd=a=>a.map(c=>c.code).join(', ');
+  const priv=cams.filter(c=>c.lz==='rieng'),unc=cams.filter(c=>!c.lz),au=cams.filter(c=>c.audio);
+  const ctM=cams.filter(c=>c.lz==='ct'&&!c.sign),cgM=cams.filter(c=>c.lz==='cong'&&!c.sign);
+  const n=L.staff.length,nd=L.staff.filter(s=>s.date).length;
+  const cs=cams.map(c=>c.code).join('|');
+  out.push({id:'a1',auto:1,t:'Đã ban hành Thông báo cho người lao động về việc lắp đặt camera',st:N.no&&N.date?'ok':'x',d:N.no&&N.date?`Thông báo số ${N.no} ngày ${fmtD(N.date)}`:'Chưa nhập số & ngày ban hành thông báo.',law:'Điều 61.2.c NĐ 330/2026: phạt 50–70 triệu đồng nếu thu thập dữ liệu cá nhân của NLĐ mà không bảo đảm NLĐ biết rõ; có thể buộc hủy, xóa dữ liệu (Điều 61.4.a).',go:'nt'});
+  out.push({id:'a2',auto:1,t:'Người lao động đã được thông báo (có danh sách & ngày thông báo)',st:!n?'x':nd<n?'warn':'ok',d:!n?'Chưa có người lao động nào trong danh sách xác nhận.':nd<n?`${nd}/${n} người đã có ngày được thông báo.`:`${n} người đã được thông báo.`,law:'Bằng chứng NLĐ "biết rõ" biện pháp giám sát.',go:'st'});
+  out.push({id:'a3',auto:1,t:'Biển báo ở khu vực công cộng / cung cấp dịch vụ cho khách hàng',st:ctM.length?'x':'ok',d:ctM.length?'Thiếu biển báo tại: '+cd(ctM):cams.some(c=>c.lz==='ct')?'Các camera khu công cộng đều đã có biển báo.':'Chưa có camera nào được phân loại là khu công cộng / dịch vụ khách hàng.',law:'Điều 71.1.a NĐ 330/2026: phạt 10–20 triệu đồng (tổ chức) nếu ghi âm/ghi hình tại không gian công cộng, khu vực dịch vụ khách hàng mà không có biển báo vật lý hoặc điện tử ở vị trí dễ nhận biết.',go:'reg'});
+  out.push({id:'a4',auto:1,t:'Biển báo tại cổng, hàng rào, bãi xe (khu vực có người ngoài ra vào)',st:cgM.length?'warn':'ok',d:cgM.length?'Chưa có biển báo tại: '+cd(cgM):'Đã có biển báo hoặc không có camera loại này.',law:'Khuyến nghị: khách, nhà thầu, tài xế ra vào các khu này nên được cảnh báo bằng biển báo.',go:'reg'});
+  out.push({id:'a5',auto:1,t:'Không lắp camera ở khu vực riêng tư (nghỉ ngơi, thay đồ, vệ sinh)',st:priv.length?'x':'ok',d:priv.length?'Cần rà soát / di dời / chuyển hướng quay: '+cd(priv):'Không có camera nào bị đánh dấu khu vực riêng tư.',law:'Mẫu thông báo trong bài viết cam kết không lắp camera ở khu nghỉ ngơi, thay đồ, nhà vệ sinh.',go:'reg'});
+  out.push({id:'a6',auto:1,t:'Tất cả camera đã được phân loại khu vực',st:unc.length?'warn':'ok',d:unc.length?'Chưa phân loại: '+cd(unc):'Đã phân loại đầy đủ.',law:'',go:'reg'});
+  out.push({id:'a7',auto:1,t:'Camera có ghi âm (nếu có) đã được rà soát',st:au.length?'warn':'ok',d:au.length?'Camera có ghi âm: '+cd(au)+'. Cần nêu rõ trong thông báo & biển báo, xác định rõ mục đích / cơ sở hợp pháp – nên hỏi ý kiến luật sư.':'Hệ thống chỉ ghi hình.',law:'Bài viết không hướng dẫn riêng về ghi âm tại nơi làm việc.',go:'reg'});
+  if(N.snap)out.push({id:'a8',auto:1,t:'Thông báo còn khớp với danh sách camera hiện tại',st:N.snap===cs?'ok':'warn',d:N.snap===cs?'Danh sách camera không đổi kể từ lần in thông báo.':'Danh sách camera đã thay đổi kể từ lần in thông báo gần nhất – hãy cập nhật và phổ biến lại.',law:'',go:'nt'});
+  LG_CHECKS.forEach(([k,t])=>{const c=L.checks[k]||{};out.push({id:k,auto:0,t,st:c.st||'',d:c.note||'',date:c.date||'',law:''})});
+  return out}
+function legalScore(ev){
+  const a=ev.filter(x=>x.st!=='na'),ok=a.filter(x=>x.st==='ok').length;
+  return{ok,total:a.length,pct:a.length?Math.round(ok/a.length*100):0,bad:ev.filter(x=>x.auto&&x.st==='x').length,warn:ev.filter(x=>x.auto&&x.st==='warn').length}}
+
+/* ---- giao diện ---- */
+function vLaw(){
+  const sec=cur.lawSec||'ov';
+  const secs=[['ov','Tổng quan'],['reg','Đăng ký camera'],['nt','Thông báo NLĐ'],['st','Danh sách NLĐ đã được thông báo'],['sg','Biển báo'],['lg','Nhật ký truy xuất dữ liệu']];
+  $('view').innerHTML=`<div class="row" style="margin-bottom:12px;gap:6px">${secs.map(([k,t])=>`<button class="btn sm ${sec===k?'pri':''}" data-lsec="${k}">${t}</button>`).join('')}</div>`+({ov:lawOv,reg:lawReg,nt:lawNt,st:lawSt,sg:lawSg,lg:lawLg})[sec]();
+}
+const LP={ok:['Đạt','ok'],x:['Cần xử lý','bad'],warn:['Cần rà soát','warn'],na:['Không áp dụng','n'],'':['Chưa xác nhận','n']};
+function lawOv(){
+  const ev=legalEval(),sc=legalScore(ev),L=S.legal;
+  const barc=sc.pct>=85?'var(--ok)':sc.pct>=60?'var(--warn)':'var(--bad)';
+  return `<div class="card"><div class="row"><div class="grow"><b>⚖ Tuân thủ quy định camera tại nơi làm việc</b>
+    <div class="mut" style="font-size:13px">Theo Nghị định 330/2026/NĐ-CP (hiệu lực từ 19/8/2026) về xử phạt vi phạm trong lĩnh vực bảo vệ dữ liệu cá nhân. Camera ghi hình người lao động là thu thập dữ liệu cá nhân: người lao động phải được biết rõ.</div></div>
+    <span class="pill ${sc.pct>=85?'ok':sc.pct>=60?'warn':'bad'}" style="font-size:15px">${sc.pct}% · ${sc.ok}/${sc.total} mục đạt</span></div>
+    <div class="bar"><i style="width:${sc.pct}%;background:${barc}"></i></div>
+    <div class="row" style="margin-top:8px">${sc.bad?`<span class="pill bad">${sc.bad} mục cần xử lý</span>`:''}${sc.warn?`<span class="pill warn">${sc.warn} mục cần rà soát</span>`:''}${!sc.bad&&!sc.warn?'<span class="pill ok">Các mục tự kiểm tra đều ổn</span>':''}</div></div>
+  <div class="card"><details><summary style="cursor:pointer;font-weight:700">Quy định chính cần nhớ (tóm tắt)</summary>
+   <ul style="line-height:1.6;padding-left:20px;font-size:14px">
+    <li><b>Phạt 50–70 triệu đồng</b> (Điều 61 khoản 2 điểm c) với hành vi áp dụng biện pháp công nghệ, kỹ thuật (như camera) để thu thập dữ liệu cá nhân của người lao động mà <b>không bảo đảm người lao động biết rõ</b> về biện pháp đó. Có thể bị <b>buộc hủy, xóa dữ liệu</b> đã thu thập trái quy định (Điều 61 khoản 4 điểm a).</li>
+    <li><b>Phạt 10–20 triệu đồng</b> với tổ chức (Điều 71 khoản 1 điểm a; cá nhân bằng một nửa) nếu lắp thiết bị ghi âm, ghi hình tại không gian công cộng, khu vực cung cấp dịch vụ cho khách hàng mà <b>không có biển báo</b> vật lý hoặc điện tử ở vị trí dễ nhận biết.</li>
+    <li>Cần <b>thông báo trước</b> cho người lao động: khu vực lắp đặt, mục đích, phạm vi dữ liệu thu thập, cách quản lý & bảo vệ dữ liệu. Pháp luật <b>chưa quy định mẫu thông báo</b> bắt buộc – app tạo mẫu tham khảo ở mục "Thông báo NLĐ".</li>
+   </ul>
+   <div class="hint">Đây là tóm tắt từ bài viết trên LuatVietnam, không phải tư vấn pháp lý. Việc phân loại khu vực (công cộng / riêng tư) là đánh giá của công ty – hãy đối chiếu văn bản gốc hoặc hỏi luật sư khi cần.</div></details></div>
+  <div class="card"><b>Danh sách kiểm tra</b>
+   ${ev.map(x=>{const p=LP[x.st]||LP[''];
+     const act=x.auto?`<button class="btn sm" data-lact="go" data-go="${x.go}">Mở mục →</button>`:
+       `<select data-lk="${x.id}" data-lkf="st" style="width:auto"><option value="">Chưa xác nhận</option><option value="ok" ${x.st==='ok'?'selected':''}>Đạt</option><option value="x" ${x.st==='x'?'selected':''}>Cần xử lý</option><option value="na" ${x.st==='na'?'selected':''}>Không áp dụng</option></select>`;
+     return `<div class="chk" style="align-items:flex-start;flex-wrap:wrap"><span class="pill ${p[1]}" style="min-width:92px;text-align:center">${p[0]}</span>
+      <div style="flex:1;min-width:240px"><div><b>${esc(x.t)}</b></div>
+       ${x.auto?(x.d?`<div class="mut" style="font-size:13px">${esc(x.d)}</div>`:''):`<div class="row" style="margin-top:4px;gap:6px"><input type="text" data-lk="${x.id}" data-lkf="note" value="${esc(x.d)}" placeholder="Ghi chú / bằng chứng (vd: Biên bản họp 05/09)" style="flex:1;min-width:180px"><input type="date" data-lk="${x.id}" data-lkf="date" value="${esc(x.date)}" style="width:auto"></div>`}
+       ${x.law&&x.st!=='ok'?`<div style="font-size:12px;color:var(--warn);margin-top:2px">⚖ ${esc(x.law)}</div>`:''}</div>${act}</div>`}).join('')}</div>`;
+}
+function lawReg(){
+  const rows=S.cameras.map((c,i)=>`<tr data-lcam="${c.id}"><td>${i+1}</td><td><b>${esc(c.code)}</b></td><td style="min-width:200px">${esc(c.loc)}</td>
+   <td><select data-lc="lz"><option value="">— chọn —</option>${Object.entries(LZ).map(([k,v])=>`<option value="${k}" ${c.lz===k?'selected':''}>${esc(v)}</option>`).join('')}</select></td>
+   <td class="ck"><input type="checkbox" data-lc="audio" ${c.audio?'checked':''}></td>
+   <td><select data-lc="sign">${Object.entries(SGN).map(([k,v])=>`<option value="${k}" ${c.sign===k?'selected':''}>${v}</option>`).join('')}</select></td>
+   <td><input type="date" data-lc="signDate" value="${esc(c.signDate)}"></td>
+   <td><input type="text" data-lc="lnote" value="${esc(c.lnote)}" placeholder="Lý do / ghi chú" style="min-width:140px"></td>
+   <td style="min-width:150px">${camWarns(c).map(([k,t])=>`<div><span class="pill ${k}" style="margin:1px 0">${esc(t)}</span></div>`).join('')}</td>
+   <td><button class="btn sm" data-lact="signcam" title="In biển báo cho vị trí này">🖨 Biển</button></td></tr>`).join('');
+  return `<div class="card"><b>Đăng ký camera theo quy định bảo vệ dữ liệu cá nhân</b>
+   <div class="mut" style="font-size:13px;margin:4px 0 8px">Phân loại từng camera theo khu vực, ghi nhận biển báo & ghi âm. App tự cảnh báo thiếu biển báo ở khu công cộng, camera ở khu riêng tư. Loại khu vực được <b>gợi ý tự động theo tên vị trí</b> – hãy kiểm tra lại từng dòng.</div>
+   <div class="scroll"><table class="cams"><thead><tr><th>STT</th><th>Mã</th><th>Vị trí lắp đặt</th><th style="min-width:230px">Loại khu vực</th><th>Ghi âm</th><th>Biển báo</th><th>Ngày gắn biển</th><th>Ghi chú</th><th>Cảnh báo</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function lawNt(){
+  const N=S.legal.notice,priv=S.cameras.filter(c=>c.lz==='rieng');
+  const I=(k,l,t,full)=>`<div ${full?'style="grid-column:1/-1"':''}><label class="f">${l}</label><input type="${t||'text'}" data-lp="notice.${k}" value="${esc(N[k])}"></div>`;
+  const A=(k,l,rows)=>`<div style="grid-column:1/-1"><label class="f">${l}</label><textarea data-lp="notice.${k}" style="min-height:${rows||70}px">${esc(N[k])}</textarea></div>`;
+  return `<div class="card"><div class="row"><div class="grow"><b>Thông báo lắp đặt & sử dụng camera giám sát (gửi người lao động)</b>
+    <div class="mut" style="font-size:13px">Pháp luật chưa quy định mẫu bắt buộc. Mẫu in ra có 8 mục: mục đích, khu vực lắp đặt, dữ liệu thu thập, phạm vi sử dụng & quyền truy cập, thời gian lưu trữ & hủy dữ liệu, biện pháp bảo vệ, quyền & trách nhiệm của NLĐ, thời điểm áp dụng – kèm phụ lục danh sách vị trí camera lấy từ tab Camera / Đăng ký camera.</div></div>
+    <button class="btn pri" data-lact="noticePrint">🖨 In / PDF thông báo (A4)</button></div>
+    ${priv.length?`<div class="hint" style="margin-top:10px">⚠ Còn ${priv.length} camera đang đánh dấu khu vực riêng tư (${esc(priv.map(c=>c.code).join(', '))}). Thông báo cam kết không lắp camera ở khu riêng tư – hãy rà soát trước khi ban hành.</div>`:''}
+    ${N.printed?`<div class="mut" style="font-size:12.5px;margin-top:8px">Lần in gần nhất: ${fmtD(N.printed)}</div>`:''}</div>
+  <div class="card"><div class="grid2">
+    ${I('no','Số thông báo (vd: 05/TB-JEANIC)')}${I('date','Ngày ban hành','date')}${I('eff','Ngày bắt đầu áp dụng (để trống = kể từ ngày ký)','date')}${I('place','Địa danh (vd: TP. Hồ Chí Minh)')}
+    ${A('purpose','Mục đích lắp đặt camera',90)}
+    ${I('access','Bộ phận / người được phép truy cập dữ liệu',null,1)}
+    ${I('contact','Bộ phận tiếp nhận thắc mắc / phản ánh của NLĐ',null,1)}
+    ${I('signer','Người ký thông báo (họ tên)')}${I('signerTitle','Chức danh người ký')}
+    ${A('extra','Nội dung bổ sung (không bắt buộc – sẽ in thành mục 9)',60)}
+   </div><p class="mut" style="font-size:12.5px;margin:10px 0 0">Thời gian lưu trữ lấy từ Cài đặt (hiện ${esc(S.settings.retention)} ngày). Sau khi ban hành: phổ biến cho người lao động và ghi vào mục "Danh sách NLĐ đã được thông báo".</p></div>`;
+}
+function lawSt(){
+  const L=S.legal,n=L.staff.length,nd=L.staff.filter(s=>s.date).length;
+  return `<div class="card"><div class="row"><div class="grow"><b>Danh sách người lao động đã được thông báo về camera</b>
+    <div class="mut" style="font-size:13px">Đây là bằng chứng công ty đã bảo đảm người lao động biết rõ. Có thể dán hàng loạt từ Excel (mỗi dòng: Họ tên, Mã NV, Bộ phận – ngăn cách bằng Tab hoặc dấu ;).</div></div>
+    <span class="pill ${n&&nd===n?'ok':'warn'}">${nd}/${n} đã có ngày</span><button class="btn pri" data-lact="staffPrint" ${n?'':'disabled'}>🖨 In danh sách ký (A4)</button></div></div>
+  <div class="card"><b>Thêm hàng loạt</b>
+   <div class="grid2" style="margin-top:8px"><div><label class="f">Ngày thông báo</label><input type="date" id="sbDate" value="${todayStr()}"></div>
+    <div><label class="f">Hình thức thông báo</label><select id="sbHow">${ST_HOW.map(h=>`<option>${esc(h)}</option>`).join('')}</select></div>
+    <div style="grid-column:1/-1"><label class="f">Dán danh sách (mỗi dòng một người)</label><textarea id="sbTxt" placeholder="Nguyễn Văn A;NV001;Chuyền may 1&#10;Trần Thị B;NV002;Xưởng cắt"></textarea></div></div>
+   <div class="row" style="margin-top:8px"><button class="btn pri" data-lact="staffBulk">+ Thêm vào danh sách</button><label class="btn" style="margin:0">📂 Nạp từ file .csv / .txt<input type="file" id="sbFile" accept=".csv,.txt,text/plain,text/csv" hidden></label></div></div>
+  <div class="card"><div class="row"><div class="grow"><b>Danh sách (${n})</b></div><input type="text" id="stQ" placeholder="Tìm tên / mã / bộ phận…" style="width:220px">
+    <button class="btn sm" data-lact="staffDate" ${n&&nd<n?'':'disabled'}>Đặt ngày hôm nay cho người chưa có ngày</button></div>
+   ${n?`<div class="scroll" style="margin-top:8px;max-height:60vh;overflow:auto"><table class="cams"><thead><tr><th>STT</th><th>Họ tên</th><th>Mã NV</th><th>Bộ phận</th><th>Ngày thông báo</th><th>Hình thức</th><th></th></tr></thead><tbody>
+   ${L.staff.map((s,i)=>`<tr data-sid="${s.id}" data-q="${esc((s.name+' '+s.code+' '+s.dept).toLowerCase())}"><td>${i+1}</td><td><input type="text" data-sf="name" value="${esc(s.name)}" style="min-width:150px"></td><td><input type="text" data-sf="code" value="${esc(s.code)}" style="width:90px"></td><td><input type="text" data-sf="dept" value="${esc(s.dept)}" style="min-width:130px"></td><td><input type="date" data-sf="date" value="${esc(s.date)}"></td><td><select data-sf="how">${ST_HOW.map(h=>`<option ${s.how===h?'selected':''}>${esc(h)}</option>`).join('')}</select></td><td><button class="btn sm danger" data-lact="staffDel">Xóa</button></td></tr>`).join('')}
+   </tbody></table></div>`:'<div class="mut" style="margin-top:8px">Chưa có người lao động nào trong danh sách.</div>'}</div>`;
+}
+function lawSg(){
+  const sg=S.legal.sign;
+  return `<div class="card"><b>Biển báo camera</b>
+   <div class="mut" style="font-size:13px;margin:4px 0 10px">Khu vực công cộng / dịch vụ khách hàng phải có biển báo vật lý hoặc thông báo điện tử ở vị trí dễ nhận biết. Nên dán tại mọi lối vào khu vực có camera (cổng, bãi xe, kho, xưởng), ngang tầm mắt, nhìn thấy được <b>trước khi</b> bước vào vùng quay.</div>
+   <div class="grid2"><div><label class="f">Ngôn ngữ</label><select data-lp="sign.lang"><option value="vi" ${sg.lang==='vi'?'selected':''}>Tiếng Việt</option><option value="vi-en" ${sg.lang==='vi-en'?'selected':''}>Việt – Anh (cho khách quốc tế)</option></select></div>
+    <div><label class="f">Tên khu vực in trên biển (không bắt buộc)</label><input type="text" data-lp="sign.loc" value="${esc(sg.loc)}" placeholder="vd: Khu vực Kho thành phẩm"></div></div>
+   <div class="row" style="margin-top:12px"><button class="btn pri" data-lact="signPrint">🖨 In biển báo (A4 ngang)</button></div>
+   <p class="mut" style="font-size:12.5px;margin:10px 0 0">Muốn in biển riêng cho từng camera: vào <b>Đăng ký camera</b> → nút "🖨 Biển" ở từng dòng (tự điền tên vị trí). Khi đã dán, nhớ chọn loại biển báo & ngày gắn trong bảng đó. Thông báo điện tử (vd: màn hình, mã QR trỏ đến thông báo) cũng được tính là đã thông báo.</p></div>`;
+}
+const lgMonth=()=>{const k=mkey();return S.legal.log.filter(x=>cur.lgAll||(x.date||'').startsWith(k)).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')))};
+function lawLg(){
+  const list=lgMonth();
+  return `<div class="card"><div class="row"><div class="grow"><b>Nhật ký truy xuất / trích xuất / hủy dữ liệu camera</b>
+    <div class="mut" style="font-size:13px">Ghi lại mỗi lần xem lại, sao chép, cung cấp hoặc hủy dữ liệu camera: ai yêu cầu, ai thực hiện, vì mục đích gì. Giúp chứng minh dữ liệu chỉ dùng đúng mục đích đã thông báo.</div></div>
+    <button class="btn pri" data-lact="lgAdd">+ Thêm bản ghi</button><button class="btn" data-lact="lgPrint" ${list.length?'':'disabled'}>🖨 In (A4 ngang)</button></div>
+    <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="lgAll" ${cur.lgAll?'checked':''}> Hiện tất cả các tháng</label></div>
+  ${list.length?'':`<div class="card mut">Chưa có bản ghi ${cur.lgAll?'':'trong tháng '+cur.m+'/'+cur.y}.</div>`}
+  ${list.map(x=>{const F=(k,l,t,ph)=>`<div><label class="f">${l}</label><input type="${t||'text'}" data-lgf="${k}" value="${esc(x[k])}" ${ph?`placeholder="${esc(ph)}"`:''}></div>`;
+   return `<div class="card inc ${x.type==='del'?'done':''}" data-lgid="${x.id}"><div class="row" style="margin-bottom:8px"><span class="pill n">${esc(LG_TYPES[x.type]||'')}</span><span class="mut">${fmtD(x.date)} ${esc(x.time||'')}</span><span class="grow"></span><button class="btn sm danger" data-lact="lgDel">Xóa</button></div>
+   <div class="grid2">${F('date','Ngày','date')}${F('time','Giờ','time')}
+    <div><label class="f">Loại thao tác</label><select data-lgf="type">${Object.entries(LG_TYPES).map(([k,v])=>`<option value="${k}" ${x.type===k?'selected':''}>${v}</option>`).join('')}</select></div>
+    ${F('cams','Camera / vị trí liên quan',null,'vd: CAM-03, CAM-04')}${F('period','Khoảng thời gian của dữ liệu',null,'vd: 14/10 08:00 – 10:00')}
+    ${F('req','Người / đơn vị yêu cầu')}${F('by','Người thực hiện')}${F('approver','Người phê duyệt')}${F('recipient','Nơi nhận (nếu trích xuất / cung cấp)')}
+    <div style="grid-column:1/-1"><label class="f">Mục đích / căn cứ</label><textarea data-lgf="purpose">${esc(x.purpose)}</textarea></div>
+    <div style="grid-column:1/-1"><label class="f">Ghi chú</label><input type="text" data-lgf="note" value="${esc(x.note)}"></div></div></div>`}).join('')}`;
+}
+
+/* ---- in ấn ---- */
+function lawPrint(html,size,title){setPage(size);document.title=title||DOC_TITLE;$('printArea').innerHTML=html;setTimeout(()=>window.print(),60)}
+const LP_=v=>esc(v||'').replace(/\n/g,'<br>')||'&nbsp;';
+function dateLine(iso,place){const d=iso?iso.split('-'):null;return (place?esc(place)+', ':'')+(d?`ngày ${+d[2]} tháng ${+d[1]} năm ${d[0]}`:'ngày ..... tháng ..... năm .....')}
+function noticeHTML(){
+  const s=S.settings,N=S.legal.notice,cams=S.cameras,au=cams.filter(c=>c.audio);
+  const items=[
+   ['Mục đích lắp đặt camera',esc(N.purpose)],
+   ['Khu vực lắp đặt','Camera được lắp đặt tại các vị trí nêu trong Phụ lục kèm theo thông báo này. '+s.company.replace(/\.{3,}/g,'…')+' <b>không</b> lắp đặt camera tại khu vực riêng tư như nhà vệ sinh, phòng thay đồ, khu vực nghỉ ngơi của người lao động.'],
+   ['Dữ liệu được thu thập','Hình ảnh của người lao động, khách, nhà thầu và phương tiện trong vùng quan sát của camera, kèm thời gian và địa điểm ghi nhận. '+(au.length?'Camera '+esc(au.map(c=>c.code).join(', '))+' có ghi âm (được đánh dấu trong Phụ lục); các camera còn lại chỉ ghi hình.':'Hệ thống chỉ ghi hình, không ghi âm.')],
+   ['Phạm vi sử dụng và quyền truy cập','Dữ liệu chỉ được sử dụng cho mục đích nêu tại mục 1. Chỉ '+esc(N.access)+' mới được xem lại, trích xuất dữ liệu; mỗi lần xem lại / trích xuất đều được ghi vào nhật ký. Dữ liệu không được công khai và không cung cấp cho bên thứ ba, trừ trường hợp pháp luật quy định hoặc có yêu cầu hợp pháp của cơ quan nhà nước có thẩm quyền.'],
+   ['Thời gian lưu trữ và hủy dữ liệu','Dữ liệu được lưu trữ tối thiểu '+esc(s.retention)+' ngày. Hết thời hạn, dữ liệu được ghi đè / xóa tự động. Dữ liệu liên quan đến sự cố, khiếu nại, tranh chấp được giữ lại đến khi xử lý xong, sau đó được hủy, xóa đến mức không thể khôi phục.'],
+   ['Biện pháp bảo vệ dữ liệu','Đầu ghi được đặt tại nơi có khóa; truy cập bằng tài khoản được phân quyền, có mật khẩu; có nhật ký truy xuất; thiết bị được kiểm tra, bảo trì định kỳ.'],
+   ['Quyền và trách nhiệm của người lao động','Người lao động được biết về việc lắp đặt, sử dụng camera và có trách nhiệm tuân thủ; không che chắn, di chuyển, làm hư hỏng thiết bị. Người lao động có quyền yêu cầu giải thích và phản ánh thắc mắc về việc giám sát đến '+esc(N.contact)+'.'],
+   ['Thời điểm áp dụng','Thông báo có hiệu lực '+(N.eff?'kể từ ngày <b>'+fmtD(N.eff)+'</b>':'kể từ ngày ký')+'.']];
+  if((N.extra||'').trim())items.push(['Nội dung khác',esc(N.extra).replace(/\n/g,'<br>')]);
+  const rows=cams.map((c,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(c.code)}</td><td>${esc(c.loc)}</td><td>${esc(LZ[c.lz]||'')}</td><td style="text-align:center">${c.audio?'Có':'Không'}</td></tr>`).join('');
+  return `<div class="bb"><div class="pg">
+  <table class="nb"><tr><td style="width:55%;vertical-align:top"><b>${esc(s.company)}</b><br>${esc(s.dept)}<br>Số: ${esc(N.no)||'……………'}</td><td style="text-align:right;vertical-align:top"><i>${dateLine(N.date,N.place)}</i></td></tr></table>
+  <h2>THÔNG BÁO</h2><div style="text-align:center;font-weight:700;margin-bottom:4mm">Về việc lắp đặt và sử dụng hệ thống camera giám sát tại nơi làm việc</div>
+  <p style="margin:0 0 2mm"><b>Kính gửi:</b> Toàn thể người lao động và các bên ra vào ${esc(s.company)}.</p>
+  <p style="margin:0 0 3mm;text-align:justify">Căn cứ pháp luật về bảo vệ dữ liệu cá nhân, pháp luật lao động và nội quy lao động của công ty, công ty thông báo về việc lắp đặt và sử dụng hệ thống camera giám sát như sau:</p>
+  ${items.map((it,i)=>`<p style="margin:0 0 2.5mm;text-align:justify"><b>${i+1}. ${it[0]}.</b> ${it[1]}</p>`).join('')}
+  <table class="sg" style="margin-top:6mm;page-break-inside:avoid"><tr><td style="width:55%"></td><td><b>${esc(N.signerTitle||'Giám đốc')}</b><br><i>(Ký, đóng dấu, ghi rõ họ tên)</i></td></tr><tr><td></td><td class="sp" style="vertical-align:bottom"><b>${esc(N.signer)}</b></td></tr></table></div>
+  <div class="pg"><h2 style="margin-top:0">PHỤ LỤC – DANH SÁCH VỊ TRÍ LẮP ĐẶT CAMERA</h2><div style="text-align:center;margin-bottom:4mm">(Kèm Thông báo số ${esc(N.no)||'……………'})</div>
+  <table><tr><th style="width:10mm">STT</th><th style="width:26mm">Mã camera</th><th>Vị trí lắp đặt / khu vực giám sát</th><th style="width:60mm">Loại khu vực</th><th style="width:18mm">Ghi âm</th></tr>${rows}</table></div></div>`;
+}
+function noticePrint(){
+  const priv=S.cameras.filter(c=>c.lz==='rieng');
+  if(priv.length&&!confirm('Còn '+priv.length+' camera đang đánh dấu khu vực riêng tư ('+priv.map(c=>c.code).join(', ')+'). Thông báo cam kết không lắp camera ở khu riêng tư. Vẫn in?'))return;
+  S.legal.notice.printed=todayStr();S.legal.notice.snap=S.cameras.map(c=>c.code).join('|');save();
+  lawPrint(noticeHTML(),'A4 portrait','Thong_bao_camera_'+(S.legal.notice.no||'').replace(/[^\w-]+/g,'_'));
+  if(cur.tab==='law')render()}
+function staffHTML(){
+  const s=S.settings,N=S.legal.notice,L=S.legal.staff,code=(s.mcode||{}).ds||'';
+  const rows=L.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(x.name)}</td><td>${esc(x.code)}</td><td>${esc(x.dept)}</td><td style="text-align:center">${fmtD(x.date)}</td><td>${esc(x.how)}</td><td style="width:32mm"></td></tr>`).join('');
+  return `<div class="bb"><table class="nb"><tr><td style="width:62%"><b>${esc(s.company)}</b><br>${esc(s.dept)}</td><td style="text-align:right">Mã hiệu: ${esc(code)}<br>Lần ban hành: ${esc(s.issue)}</td></tr></table>
+  <h2>DANH SÁCH NGƯỜI LAO ĐỘNG ĐÃ ĐƯỢC THÔNG BÁO VỀ CAMERA GIÁM SÁT</h2>
+  <div style="text-align:center;margin-bottom:4mm">Theo Thông báo số ${esc(N.no)||'……………'} ngày ${N.date?fmtD(N.date):'……………'} · Tổng số: ${L.length} người</div>
+  <table style="font-size:10pt"><tr><th style="width:10mm">STT</th><th>Họ và tên</th><th style="width:22mm">Mã NV</th><th style="width:36mm">Bộ phận</th><th style="width:24mm">Ngày thông báo</th><th style="width:30mm">Hình thức</th><th>Ký xác nhận đã được thông báo</th></tr>${rows}</table></div>`;
+}
+function signHTML(locText){
+  const s=S.settings,sg=S.legal.sign,en=sg.lang==='vi-en',loc=(locText!==undefined?locText:sg.loc)||'',au=S.cameras.some(c=>c.audio);
+  const cam=`<svg viewBox="0 0 120 80" style="width:60mm;height:40mm"><rect x="8" y="22" width="70" height="38" rx="6" fill="#000"/><circle cx="43" cy="41" r="13" fill="#fde047"/><circle cx="43" cy="41" r="6" fill="#000"/><path d="M78 34 L108 22 V62 L78 50 Z" fill="#000"/><rect x="28" y="60" width="30" height="8" fill="#000"/></svg>`;
+  const ex='-webkit-print-color-adjust:exact;print-color-adjust:exact';
+  return `<div style="${ex};width:100%;height:182mm;border:4mm solid #000;background:#facc15;color:#000;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6mm;box-sizing:border-box">
+   ${cam}
+   <div style="font-size:30pt;font-weight:900;line-height:1.1;margin-top:3mm">KHU VỰC ĐANG ĐƯỢC GIÁM SÁT BẰNG CAMERA</div>
+   ${en?'<div style="font-size:22pt;font-weight:800;margin-top:2mm">CCTV IN OPERATION – 24/7 VIDEO RECORDING</div>':''}
+   ${loc?`<div style="font-size:20pt;font-weight:700;margin-top:4mm;background:#000;color:#facc15;padding:1mm 8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact">${esc(loc)}</div>`:''}
+   <div style="font-size:15pt;margin-top:6mm;line-height:1.35">Hình ảnh${au?' và âm thanh':''} được ghi lại nhằm mục đích an ninh, an toàn và quản lý.<br>Dữ liệu lưu tối thiểu ${esc(s.retention)} ngày, chỉ bộ phận được phân quyền mới được truy cập.</div>
+   ${en?`<div style="font-size:13pt;margin-top:3mm;line-height:1.35">Video${au?' and audio':''} is recorded for security, safety and management purposes.<br>Footage is kept for at least ${esc(s.retention)} days and accessible only to authorized personnel.</div>`:''}
+   <div style="font-size:13pt;margin-top:6mm"><b>${esc(s.company)}</b> · Liên hệ${en?' / Contact':''}: ${esc(S.legal.notice.contact)}</div></div>`;
+}
+function logPrintHTML(list,title){
+  const s=S.settings,code=(s.mcode||{}).tr||'';
+  return `<div class="bb" style="font-size:9.5pt"><table class="nb"><tr><td style="width:62%"><b>${esc(s.company)}</b><br>${esc(s.dept)}</td><td style="text-align:right">Mã hiệu: ${esc(code)}<br>Lần ban hành: ${esc(s.issue)}</td></tr></table>
+  <h2>NHẬT KÝ TRUY XUẤT / TRÍCH XUẤT / HỦY DỮ LIỆU CAMERA</h2><div style="text-align:center;margin-bottom:3mm">${esc(title)}</div>
+  <table><tr><th>STT</th><th>Ngày giờ</th><th>Thao tác</th><th>Camera / vị trí</th><th>Khoảng thời gian dữ liệu</th><th>Người yêu cầu</th><th>Người thực hiện</th><th>Người phê duyệt</th><th>Nơi nhận</th><th>Mục đích / căn cứ</th></tr>
+  ${list.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${fmtD(x.date)} ${esc(x.time||'')}</td><td>${esc(LG_TYPES[x.type]||'')}</td><td>${esc(x.cams)}</td><td>${esc(x.period)}</td><td>${esc(x.req)}</td><td>${esc(x.by)}</td><td>${esc(x.approver)}</td><td>${esc(x.recipient)}</td><td>${esc(x.purpose)}${x.note?' ('+esc(x.note)+')':''}</td></tr>`).join('')}</table></div>`;
+}
+/* trang nhật ký truy xuất trong báo cáo tháng (khổ A3 ngang) */
+function legalMonthPage(M){
+  const k=M.y+'-'+pad(M.mo),rows=S.legal.log.filter(x=>(x.date||'').startsWith(k)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  if(!rows.length)return '';
+  return `<div class="pg"><div style="text-align:center;font-weight:700;font-size:13pt">NHẬT KÝ TRUY XUẤT / TRÍCH XUẤT / HỦY DỮ LIỆU CAMERA – Tháng ${pad(M.mo)}/${M.y}</div>
+  <div style="text-align:center;font-size:9pt;margin:2mm 0 4mm">${esc(M.s.company)} · ${esc(M.s.code)}</div>
+  <table class="pt" style="font-size:9pt"><colgroup>${[8,28,40,40,45,35,35,35,35,70].map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>
+  <tr>${['STT','Ngày giờ','Thao tác','Camera / vị trí','Khoảng thời gian dữ liệu','Người yêu cầu','Người thực hiện','Người phê duyệt','Nơi nhận','Mục đích / căn cứ'].map(t=>`<td class="hd">${t}</td>`).join('')}</tr>
+  ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${fmtD(x.date)} ${esc(x.time||'')}</td><td class="l">${esc(LG_TYPES[x.type]||'')}</td><td class="l">${esc(x.cams)}</td><td class="l">${esc(x.period)}</td><td class="l">${esc(x.req)}</td><td class="l">${esc(x.by)}</td><td class="l">${esc(x.approver)}</td><td class="l">${esc(x.recipient)}</td><td class="l">${esc(x.purpose)}${x.note?' ('+esc(x.note)+')':''}</td></tr>`).join('')}</table></div>`;
+}
+
+/* ---- xử lý sự kiện ---- */
+function parseStaff(txt){
+  const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(lines.length&&/^(stt\s*[;,\t])?\s*họ\s*(và\s*)?tên/i.test(lines[0]))lines.shift();
+  return lines.map(l=>{const p=l.split(/\t|;|,/).map(x=>x.trim());return{name:p[0]||'',code:p[1]||'',dept:p[2]||''}}).filter(x=>x.name)}
+function staffAddBulk(txt){
+  const d=($('sbDate')||{}).value||todayStr(),how=($('sbHow')||{}).value||ST_HOW[0];
+  const have=new Set(S.legal.staff.filter(s=>s.code).map(s=>s.code.toLowerCase()));let n=0,dup=0;
+  parseStaff(txt).forEach(p=>{if(p.code&&have.has(p.code.toLowerCase())){dup++;return}if(p.code)have.add(p.code.toLowerCase());S.legal.staff.push({id:uid(),name:p.name,code:p.code,dept:p.dept,date:d,how});n++});
+  save();toast(`Đã thêm ${n} người${dup?` (bỏ qua ${dup} mã trùng)`:''}`);return n}
+function lawSet(path,val){
+  const p=path.split('.');let o=S.legal;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;save()}
+$('view').addEventListener('click',e=>{
+  const t=e.target;let b;
+  if((b=t.closest('[data-lsec]'))){cur.lawSec=b.dataset.lsec;render();window.scrollTo(0,0);return}
+  if(!(b=t.closest('[data-lact]')))return;
+  const a=b.dataset.lact,L=S.legal;
+  if(a==='go'){cur.lawSec=b.dataset.go;render();window.scrollTo(0,0)}
+  else if(a==='noticePrint')noticePrint();
+  else if(a==='signPrint')lawPrint(signHTML(),'A4 landscape','Bien_bao_camera');
+  else if(a==='signcam'){const c=S.cameras.find(x=>x.id===b.closest('tr').dataset.lcam);if(c)lawPrint(signHTML(c.loc),'A4 landscape','Bien_bao_'+c.code)}
+  else if(a==='staffBulk'){const n=staffAddBulk($('sbTxt').value);if(n){$('sbTxt').value='';rr()}else toast('Chưa có dòng hợp lệ để thêm')}
+  else if(a==='staffDel'){const r=b.closest('tr'),s=L.staff.find(x=>x.id===r.dataset.sid);if(s&&confirm('Xóa '+s.name+' khỏi danh sách?')){L.staff=L.staff.filter(x=>x!==s);save();rr()}}
+  else if(a==='staffDate'){let n=0;L.staff.forEach(s=>{if(!s.date){s.date=todayStr();n++}});save();toast('Đã đặt ngày cho '+n+' người');rr()}
+  else if(a==='staffPrint')lawPrint(staffHTML(),'A4 portrait','Danh_sach_NLD_da_thong_bao_camera');
+  else if(a==='lgAdd'){L.log.push({id:uid(),date:todayStr(),time:new Date().toTimeString().slice(0,5),type:'view',cams:'',period:'',req:'',by:'',approver:'',recipient:'',purpose:'',note:''});save();render()}
+  else if(a==='lgDel'){const x=L.log.find(i=>i.id===b.closest('[data-lgid]').dataset.lgid);if(x&&confirm('Xóa bản ghi này?')){L.log=L.log.filter(i=>i!==x);save();rr()}}
+  else if(a==='lgPrint')lawPrint(logPrintHTML(lgMonth().slice().reverse(),cur.lgAll?'Tất cả các tháng':'Tháng '+pad(cur.m)+'/'+cur.y),'A4 landscape','Nhat_ky_truy_xuat_camera');
+});
+$('view').addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;if(!d)return;
+  if(t.id==='stQ'){const q=t.value.trim().toLowerCase();document.querySelectorAll('tr[data-sid]').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none');return}
+  if(d.lp){lawSet(d.lp,t.value);return}
+  if(d.lk){const o=S.legal.checks[d.lk]||(S.legal.checks[d.lk]={});o[d.lkf]=t.value;save();return}
+  if(d.sf){const s=S.legal.staff.find(x=>x.id===t.closest('tr').dataset.sid);if(s){s[d.sf]=t.value;save()}return}
+  if(d.lgf){const x=S.legal.log.find(i=>i.id===t.closest('[data-lgid]').dataset.lgid);if(x){x[d.lgf]=t.value;save()}return}
+  if(d.lc&&t.type==='text'){const c=S.cameras.find(x=>x.id===t.closest('tr').dataset.lcam);if(c){c[d.lc]=t.value;save()}}
+});
+$('view').addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;if(!d)return;
+  if(t.id==='lgAll'){cur.lgAll=t.checked;render();return}
+  if(t.id==='sbFile'){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('sbTxt').value=String(r.result)};r.readAsText(f);t.value='';return}
+  if(d.lk&&d.lkf==='st'){rr();return}
+  if(d.lgf==='type'||d.lgf==='date'){const x=S.legal.log.find(i=>i.id===t.closest('[data-lgid]').dataset.lgid);if(x){x[d.lgf]=t.value;save();rr()}return}
+  if(d.lc&&t.type!=='text'){
+    const c=S.cameras.find(x=>x.id===t.closest('tr').dataset.lcam);if(!c)return;
+    c[d.lc]=t.type==='checkbox'?(t.checked?1:0):t.value;
+    if(d.lc==='sign'&&t.value&&!c.signDate)c.signDate=todayStr();
+    if(d.lc==='sign'&&!t.value)c.signDate='';
+    save();rr()}
+});
+
 /* ===================== Khởi động ===================== */
+S=legalNorm(S);
 render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>

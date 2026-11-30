@@ -38,3 +38,16 @@ Liên kết với tab **Sự cố**: mỗi sự cố có nút **📄 BB sự vi�
 Báo cáo tháng: **Xuất Excel** có thêm sheet thứ 3 `Nhat_Ky_Bao_Tri_Thiet_Bi`; **In / PDF** tháng có thêm trang nhật ký bảo trì. Mã hiệu các biểu mẫu (mặc định BM-AN-WRAP-02/03/04) sửa ở Cài đặt. Dữ liệu cũ (v1.0/1.1) tự được nâng cấp, sao lưu JSON / SharePoint đã gồm biên bản.
 
 **Quên kiểm tra nhiều ngày?** Tab *Theo ngày* → **📅 Đạt nhiều ngày…** → chọn Từ ngày / Đến ngày (có thể bỏ qua Chủ nhật, điền ký hiệu người kiểm tra) → app tick ✓ Đạt các ô còn trống (không ghi đè ô đã tick/lỗi, không tick ngày chưa tới). Camera nào lỗi thì mở đúng ngày đó bấm ✗.
+
+## v1.3 – Tab "Pháp lý" (tuân thủ camera tại nơi làm việc – NĐ 330/2026/NĐ-CP, hiệu lực 19/8/2026)
+Căn cứ theo bài LuatVietnam: phạt **50–70 triệu** nếu dùng camera thu thập dữ liệu người lao động mà không bảo đảm họ biết rõ (Điều 61.2.c; có thể bị buộc hủy, xóa dữ liệu – Điều 61.4.a); phạt **10–20 triệu** (tổ chức) nếu ghi hình ở khu công cộng / khu dịch vụ khách hàng mà không có biển báo vật lý hoặc điện tử (Điều 71.1.a). *Đây là tóm tắt, không phải tư vấn pháp lý – hãy đối chiếu văn bản gốc.*
+
+Tab **Pháp lý** có 6 mục:
+- **Tổng quan**: điểm tuân thủ %, danh sách kiểm tra (8 mục app tự đánh giá + 7 mục bạn tự xác nhận kèm ghi chú / bằng chứng). Tab hiện số đỏ khi còn mục cần xử lý.
+- **Đăng ký camera**: phân loại khu vực từng camera (gợi ý tự động theo tên vị trí – hãy kiểm tra lại), đánh dấu có ghi âm, loại biển báo + ngày gắn. App cảnh báo: thiếu biển báo ở khu công cộng, camera ở khu riêng tư (nhà ăn, thay đồ, vệ sinh…), có ghi âm.
+- **Thông báo NLĐ**: tạo **Thông báo lắp đặt & sử dụng camera** (A4, 8 mục + phụ lục danh sách vị trí camera) để ban hành cho người lao động. Điền số, ngày, người ký rồi In / PDF. Nếu sau đó thêm/bớt camera, app nhắc cập nhật lại thông báo.
+- **Danh sách NLĐ đã được thông báo**: bằng chứng "người lao động đã biết rõ". Dán hàng loạt từ Excel (Họ tên; Mã NV; Bộ phận) hoặc nạp file .csv/.txt, tự bỏ mã trùng; in danh sách có cột ký tên.
+- **Biển báo**: in biển "Khu vực đang được giám sát bằng camera" (A4 ngang, Việt hoặc Việt–Anh), chung hoặc riêng từng camera (nút 🖨 Biển ở tab Đăng ký camera).
+- **Nhật ký truy xuất dữ liệu**: ghi mỗi lần xem lại / trích xuất / cung cấp / hủy dữ liệu camera (ai yêu cầu, ai làm, ai duyệt, mục đích). In được.
+
+Báo cáo tháng: **Xuất Excel** có thêm 2 sheet `Dang_Ky_Camera_Phap_Ly` và `Nhat_Ky_Truy_Xuat_Du_Lieu`; **In / PDF** tháng có thêm trang nhật ký truy xuất (nếu có bản ghi). Mã hiệu 3 biểu mẫu mới (mặc định BM-AN-WRAP-05/06/07) sửa ở Cài đặt. Dữ liệu cũ tự nâng cấp lên v1.3; sao lưu JSON / SharePoint đã gồm dữ liệu pháp lý.
