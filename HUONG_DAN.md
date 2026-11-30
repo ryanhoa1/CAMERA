@@ -15,3 +15,14 @@
 
 ## Lưu ý dữ liệu
 Dữ liệu lưu trong trình duyệt của từng thiết bị (không lên GitHub, không gửi đi đâu). Dùng 1 máy cố định để tick, và **Cài đặt → Sao lưu (.json)** định kỳ; đổi máy thì **Khôi phục**.
+
+## v1.1 – Sao lưu lên SharePoint (Cài đặt → ☁ Sao lưu lên SharePoint)
+Cấu hình một lần (IT):
+1. portal.azure.com → Microsoft Entra ID → App registrations → New registration ("Camera WRAP", single tenant).
+2. Redirect URI: nền tảng **Single-page application (SPA)**, nhập đúng địa chỉ app, vd `https://<tên>.github.io/camera-wrap/` (app cũng hiển thị sẵn địa chỉ này ở phần hướng dẫn).
+3. API permissions → Microsoft Graph → Delegated → **Files.ReadWrite.All** (Grant admin consent nếu tenant yêu cầu).
+4. Dán Application (client) ID và Tenant ID vào app.
+5. Tạo thư mục trên SharePoint → Chia sẻ → Sao chép liên kết (quyền chỉnh sửa) → dán vào ô "Link thư mục".
+6. Bấm **Đăng nhập Microsoft**, rồi **Sao lưu lên SharePoint ngay** để thử.
+
+Sau đó: tự động sao lưu ~25 giây sau mỗi thay đổi (file `CameraWRAP_data.json`, SharePoint giữ lịch sử phiên bản); khi Xuất Excel, bản báo cáo cũng được lưu vào thư mục con `BaoCao`. Đổi máy: đăng nhập rồi **Khôi phục từ SharePoint**.
